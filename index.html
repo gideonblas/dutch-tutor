@@ -9,17 +9,21 @@
     --bg:#f6f3ee; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e6e1d8;
     --orange:#e8590c; --orange-soft:#fff1e6; --green:#2b8a3e; --green-soft:#ebfbee;
     --red:#c92a2a; --red-soft:#fff5f5; --blue:#1c4e80; --blue-soft:#e7f0fa;
+    --purple:#6741d9; --purple-soft:#f3f0ff;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 140px}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 190px}
   header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
   h1{font-size:22px;margin:0}
   h1 small{display:block;font-size:13px;color:var(--muted);font-weight:400}
-  .nl{direction:ltr;unicode-bidi:isolate;font-family:inherit}
-  .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer}
+  .ltr{direction:ltr;unicode-bidi:isolate;text-align:left}
+  .nl{direction:ltr;unicode-bidi:isolate}
+  .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;font:inherit;cursor:pointer;color:var(--ink)}
   .btn:hover{border-color:#cfc8bb}
+  .btn:disabled{opacity:.45;cursor:default}
   .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:600}
+  .btn.help{background:var(--purple-soft);border-color:#d0bfff;color:var(--purple);font-weight:600}
   .btn.small{padding:5px 10px;font-size:14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
   .levelbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -30,19 +34,26 @@
   .muted{color:var(--muted);font-size:14px}
   #settings{display:none}
   #settings.open{display:block}
+  #settings h3{font-size:15px;margin:16px 0 4px}
   label{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
-  input[type=password],input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+  label.inline{display:flex;gap:6px;align-items:center;margin:6px 0;color:var(--ink)}
+  input[type=password],input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .row > .grow{flex:1;min-width:180px}
+  .voice-row{display:flex;gap:6px;align-items:center}
+  .voice-row select{flex:1}
   #log{display:flex;flex-direction:column;gap:10px}
   .msg{border-radius:14px;padding:12px 14px;max-width:92%}
   .msg.tutor{background:var(--card);border:1px solid var(--line);align-self:flex-start}
   .msg.me{background:var(--blue-soft);align-self:flex-end}
+  .msg.me.helpq{background:var(--purple-soft)}
   .msg .q{font-size:20px;font-weight:600}
   .msg .tr{color:var(--muted);font-size:14px;margin-top:4px}
   .msg .tr.hidden{display:none}
   .fb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;align-self:stretch}
   .fb.good{border-color:#b2f2bb;background:var(--green-soft)}
   .fb.fix{border-color:#ffc9a8;background:#fffaf5}
+  .fb.helpa{border-color:#d0bfff;background:var(--purple-soft)}
   .fb h4{margin:0 0 6px;font-size:15px}
   .fb .corr{font-size:18px;font-weight:600;color:var(--green);margin:6px 0}
   .fb ul{margin:6px 0 0;padding-inline-start:18px}
@@ -53,9 +64,9 @@
   .w-ok{color:var(--green);font-weight:600}
   .w-miss{color:var(--red);font-weight:600;text-decoration:underline wavy}
   .conf{font-size:12px;color:var(--muted)}
-  .dock{position:fixed;bottom:0;left:0;right:0;background:rgba(246,243,238,.96);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
-  .dock .inner{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
-  #status{font-size:15px;min-height:22px;display:flex;align-items:center;gap:8px}
+  .dock{position:fixed;bottom:0;left:0;right:0;background:rgba(246,243,238,.97);border-top:1px solid var(--line);backdrop-filter:blur(6px);padding-bottom:env(safe-area-inset-bottom)}
+  .dock .inner{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+  #status{font-size:15px;min-height:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   #live{direction:ltr;color:var(--blue);font-style:italic}
   .mic{width:12px;height:12px;border-radius:50%;background:var(--line);flex:none}
   .mic.listening{background:var(--red);animation:pulse 1s infinite}
@@ -64,8 +75,11 @@
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
   .controls{display:flex;gap:8px;flex-wrap:wrap}
   .controls input{flex:1;min-width:160px;direction:ltr}
+  #talkBtn{font-size:20px;padding:14px;display:none}
+  #talkBtn.helpmode{background:var(--purple);border-color:var(--purple)}
   .warn{background:var(--red-soft);border:1px solid #ffc9c9;color:var(--red);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:none}
   .intro p{margin:6px 0}
+  .tip{background:var(--blue-soft);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -75,13 +89,13 @@
     <button class="btn small" id="toggleSettings">⚙️ הגדרות</button>
   </header>
 
-  <div class="warn" id="browserWarn">הדפדפן הזה לא תומך בזיהוי דיבור. פתח את הקובץ ב-<b>Google Chrome</b> או ב-<b>Microsoft Edge</b> במחשב.</div>
+  <div class="warn" id="browserWarn">הדפדפן הזה לא תומך בזיהוי דיבור. השתמש ב-Chrome או Edge (מחשב/אנדרואיד) או Safari (אייפון).</div>
 
   <div class="card" id="settings">
-    <label>מפתח API של Anthropic (נשמר רק בדפדפן הזה)</label>
-    <input type="password" id="apiKey" placeholder="sk-ant-...">
+    <label>מפתח API של Anthropic (נשמר רק במכשיר הזה)</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
     <div class="row">
-      <div style="flex:1;min-width:180px">
+      <div class="grow">
         <label>מודל</label>
         <select id="model">
           <option value="claude-sonnet-5-5">Sonnet 5.5 (מומלץ)</option>
@@ -89,18 +103,42 @@
           <option value="claude-opus-5-5">Opus 5.5 (הכי חכם, איטי יותר)</option>
         </select>
       </div>
-      <div style="flex:1;min-width:180px">
-        <label>מהירות דיבור בהולנדית: <span id="rateVal"></span></label>
-        <input type="range" id="rate" min="0.6" max="1.1" step="0.05" style="width:100%">
+      <div class="grow">
+        <label>שפת ההסברים והשיחה עם המורה</label>
+        <select id="explainLang">
+          <option value="en">English</option>
+          <option value="he">עברית</option>
+        </select>
       </div>
     </div>
-    <div class="row" style="margin-top:10px">
-      <label style="margin:0"><input type="checkbox" id="speakHe"> הקראת ההסברים בעברית בקול</label>
-      <label style="margin:0"><input type="checkbox" id="tapToTalk"> לחץ ודבר (במקום הקשבה אוטומטית — מומלץ בטלפון)</label>
+
+    <h3>🔊 קולות</h3>
+    <label>קול הולנדי</label>
+    <div class="voice-row"><select id="voice_nl"></select><button class="btn small" data-test="nl">▶ נסה</button></div>
+    <label>קול להסברים</label>
+    <div class="voice-row"><select id="voice_ex"></select><button class="btn small" data-test="ex">▶ נסה</button></div>
+    <div class="row">
+      <div class="grow">
+        <label>מהירות ההולנדית: <span id="rateVal"></span></label>
+        <input type="range" id="rate" min="0.6" max="1.15" step="0.05" style="width:100%">
+      </div>
     </div>
-    <div class="row" style="margin-top:10px">
-      <button class="btn small" id="saveSettings">שמור</button>
-      <span class="muted" id="voiceInfo"></span>
+    <div class="tip">✨ = קול טבעי (Natural/Enhanced). לקולות הכי טבעיים:
+      <b>מחשב</b> — פתח ב-Microsoft Edge (קולות "Online (Natural)").
+      <b>אייפון</b> — הגדרות › נגישות › תוכן מוקרא › קולות › הולנדית / אנגלית › הורד קול Enhanced או Premium.
+      <b>אנדרואיד</b> — הגדרות › פלט המרת טקסט לדיבור › Google › התקן נתוני קול איכותיים להולנדית.</div>
+
+    <h3>🎤 דיבור</h3>
+    <label class="inline"><input type="checkbox" id="tapToTalk"> לחץ ודבר (מומלץ בטלפון)</label>
+    <label class="inline"><input type="checkbox" id="speakExpl"> להקריא את ההסברים בקול</label>
+    <label>שפה כשאני שואל שאלה (❓)</label>
+    <select id="helpLang">
+      <option value="en-US">English</option>
+      <option value="he-IL">עברית</option>
+      <option value="nl-NL">Nederlands</option>
+    </select>
+    <div class="row" style="margin-top:12px">
+      <button class="btn small" id="saveSettings">סגור</button>
     </div>
   </div>
 
@@ -115,10 +153,10 @@
   </div>
 
   <div class="card intro" id="intro">
-    <p><b>איך זה עובד:</b> המורה שואל שאלה בהולנדית בקול, ואתה עונה בקול. אחרי כל תשובה תקבל תיקון: מילים, דקדוק וסדר מילים, וגם רמזים להגייה כשזיהוי הדיבור לא הבין מילה.</p>
-    <p>כשיש טעות, המורה יבקש ממך לחזור על המשפט הנכון (<span class="nl">Zeg het na</span>) ויסמן איזו מילה לא נקלטה.</p>
-    <p>אחרי כמה תשובות טובות ברצף הרמה עולה אוטומטית. אפשר גם לבחור רמה ידנית.</p>
-    <p class="muted">כשהמיקרופון אדום אפשר לדבר. אחרי כ-3 שניות של שקט התשובה נשלחת, או שאפשר ללחוץ "סיימתי".</p>
+    <p><b>איך זה עובד:</b> המורה שואל שאלה בהולנדית, ואתה עונה בקול. אחרי כל תשובה הוא מתקן אותך באנגלית: מילים, דקדוק, סדר מילים, וגם רמזים להגייה.</p>
+    <p>כשיש טעות, הוא יבקש ממך לחזור על המשפט הנכון (<span class="nl">Zeg het na</span>) ויסמן מילה שלא נקלטה.</p>
+    <p><b>❓ שאל שאלה</b> — בכל רגע אפשר לעצור ולשאול באנגלית: "What does <i>wonen</i> mean?", "Why is it <i>het</i> and not <i>de</i>?". אפשר גם להגיד בהולנדית "<span class="nl">Ik begrijp het niet</span>".</p>
+    <p class="muted">אחרי כמה תשובות טובות ברצף הרמה עולה אוטומטית. אפשר גם לבחור רמה ידנית.</p>
   </div>
 
   <div id="log"></div>
@@ -126,16 +164,15 @@
 
 <div class="dock">
   <div class="inner">
-    <div id="status"><span class="mic" id="micDot"></span><span id="statusText">לחץ "התחל" כדי להתחיל לדבר</span>
-      <span id="meterWrap" title="עוצמת המיקרופון" style="display:none;width:90px;height:8px;background:var(--line);border-radius:4px;overflow:hidden;flex:none"><span id="meter" style="display:block;height:100%;width:0;background:var(--green);transition:width .08s"></span></span>
-      <span id="live"></span></div>
-    <button class="btn primary" id="talkBtn" style="display:none;font-size:20px;padding:14px">🎤 לחץ ודבר</button>
+    <div id="status"><span class="mic" id="micDot"></span><span id="statusText">לחץ "התחל" כדי להתחיל</span> <span id="live"></span></div>
+    <button class="btn primary" id="talkBtn">🎤 לחץ ודבר</button>
     <div class="controls">
       <button class="btn primary" id="startBtn">▶ התחל</button>
+      <button class="btn help" id="helpBtn" disabled>❓ שאל שאלה</button>
       <button class="btn" id="doneBtn" disabled>✔ סיימתי</button>
-      <button class="btn" id="replayBtn" disabled title="השמע שוב את השאלה לאט">🔁 שוב, לאט</button>
-      <button class="btn" id="skipBtn" disabled>⏭ שאלה אחרת</button>
-      <input type="text" id="typeBox" placeholder="...or type your answer" disabled>
+      <button class="btn" id="replayBtn" disabled title="השמע שוב את השאלה לאט">🔁 לאט</button>
+      <button class="btn" id="skipBtn" disabled>⏭ אחרת</button>
+      <input type="text" id="typeBox" placeholder="type an answer (or ?question)" disabled>
     </div>
   </div>
 </div>
@@ -144,7 +181,7 @@
 (() => {
 "use strict";
 
-/* ---------------- Levels ---------------- */
+/* ================= Levels ================= */
 const LEVELS = [
   {name:"A0", he:"מתחיל לגמרי", desc:"Absolute beginner. Very short, slow questions (3–6 words) about name, age, where you live, numbers, colours, yes/no, simple food and family words. Expect one-word or very short answers. Present tense only."},
   {name:"A1", he:"בסיסי", desc:"Beginner. Everyday life: family, home, food, weather, days of the week, time. Simple present tense, short full-sentence answers. Basic de/het."},
@@ -154,44 +191,67 @@ const LEVELS = [
   {name:"B1", he:"עצמאי", desc:"Intermediate. Free conversation: work, Dutch culture and bureaucracy (gemeente, huisarts, school), news, hypotheticals. Longer answers, richer vocabulary, idiomatic phrasing."}
 ];
 
-/* ---------------- State ---------------- */
-const S = {
-  key:"", model:"claude-sonnet-5-5", rate:0.85, speakHe:true,
-  level:0, scores:[], history:[], currentQ:null,
-  running:false, token:0, rec:null, answerResolve:null, noSpeechCount:0
-};
+/* ================= State & storage ================= */
 const store = {
   get(k,d){ try{ const v=localStorage.getItem("dutchTutor."+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
   set(k,v){ try{ localStorage.setItem("dutchTutor."+k, JSON.stringify(v)); }catch(e){} }
 };
-S.key = store.get("key",""); S.model = store.get("model",S.model);
-S.rate = store.get("rate",S.rate); S.speakHe = store.get("speakHe",true);
-S.level = store.get("level",0);
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && /Macintosh/.test(navigator.userAgent));
+const S = {
+  key: store.get("key",""), model: store.get("model","claude-sonnet-5-5"),
+  rate: store.get("rate",0.9), explainLang: store.get("explainLang","en"),
+  helpLang: store.get("helpLang","en-US"), speakExpl: store.get("speakExpl",true),
+  tapToTalk: store.get("tapToTalk", IS_MOBILE),
+  voice: store.get("voice", {}),            // {nl: voiceURI, en: voiceURI, he: voiceURI}
+  level: store.get("level",0), scores:[], history:[], currentQ:null, helpThread:[], lastFeedback:null,
+  running:false, token:0, rec:null, answerResolve:null, noSpeechCount:0, lastEvents:[]
+};
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EX = () => S.explainLang;                          // "en" | "he"
+const EXNAME = () => EX()==="he" ? "Hebrew" : "English";
 
-/* ---------------- UI: settings & level ---------------- */
-$("#apiKey").value = S.key; $("#model").value = S.model;
-$("#rate").value = S.rate; $("#rateVal").textContent = S.rate;
-$("#speakHe").checked = S.speakHe;
-$("#rate").oninput = e => { $("#rateVal").textContent = e.target.value; };
-$("#toggleSettings").onclick = () => $("#settings").classList.toggle("open");
+/* Spoken phrases in the explanation language */
+const SAY = {
+  en:{ noHear:"Sorry, I didn't catch that. Try again.", almost:w=>`Almost! Listen carefully to: ${w}.`,
+       moveOn:"No worries, let's keep going.", levelUp:n=>`Great job! You're moving up to level ${n}. The questions will get a little harder.`,
+       levelDown:"Let's step back one level and strengthen the basics.", helpPrompt:"Sure — what's your question?",
+       backTo:"Okay, back to the question.", repeat:"Now you say it." },
+  he:{ noHear:"לא שמעתי. נסה שוב.", almost:w=>`כמעט. שים לב ל: ${w}.`, moveOn:"לא נורא, נמשיך הלאה.",
+       levelUp:n=>`כל הכבוד! עלית לרמה ${n}.`, levelDown:"בוא נחזור רמה אחת אחורה כדי לחזק את הבסיס.",
+       helpPrompt:"בטח, מה השאלה?", backTo:"טוב, נחזור לשאלה.", repeat:"עכשיו תגיד אתה." }
+};
+const say = () => SAY[EX()];
+
+/* ================= Settings UI ================= */
+$("#apiKey").value = S.key; $("#model").value = S.model; $("#explainLang").value = S.explainLang;
+$("#rate").value = S.rate; $("#rateVal").textContent = S.rate; $("#helpLang").value = S.helpLang;
+$("#tapToTalk").checked = S.tapToTalk; $("#speakExpl").checked = S.speakExpl;
 function syncSettings(){
   S.key = $("#apiKey").value.replace(/\s+/g,""); S.model = $("#model").value;
-  S.rate = parseFloat($("#rate").value); S.speakHe = $("#speakHe").checked;
-  store.set("key",S.key); store.set("model",S.model); store.set("rate",S.rate); store.set("speakHe",S.speakHe);
+  S.rate = parseFloat($("#rate").value); $("#rateVal").textContent = S.rate;
+  S.explainLang = $("#explainLang").value; S.helpLang = $("#helpLang").value;
+  S.tapToTalk = $("#tapToTalk").checked; S.speakExpl = $("#speakExpl").checked;
+  S.voice.nl = $("#voice_nl").value || S.voice.nl;
+  S.voice[EX()] = $("#voice_ex").value || S.voice[EX()];
+  ["key","model","rate","explainLang","helpLang","tapToTalk","speakExpl","voice"].forEach(k=>store.set(k,S[k]));
 }
-["#apiKey","#model","#rate","#speakHe"].forEach(s=>{ $(s).addEventListener("input",syncSettings); $(s).addEventListener("change",syncSettings); });
+["#apiKey","#model","#rate","#helpLang","#tapToTalk","#speakExpl","#voice_nl","#voice_ex"].forEach(s=>{
+  $(s).addEventListener("input",syncSettings); $(s).addEventListener("change",syncSettings);
+});
+$("#explainLang").addEventListener("change", ()=>{
+  S.explainLang = $("#explainLang").value;
+  $("#helpLang").value = S.explainLang==="he" ? "he-IL" : "en-US";
+  fillVoiceSelects(); syncSettings();
+});
+$("#toggleSettings").onclick = () => $("#settings").classList.toggle("open");
 $("#saveSettings").onclick = () => { syncSettings(); $("#settings").classList.remove("open"); };
 if(!S.key) $("#settings").classList.add("open");
 
 LEVELS.forEach((l,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=`${l.name} · ${l.he}`; $("#levelSelect").appendChild(o); });
-$("#levelSelect").onchange = e => { setLevel(parseInt(e.target.value)); };
-function setLevel(i){
-  S.level = Math.max(0, Math.min(LEVELS.length-1, i)); S.scores = [];
-  store.set("level", S.level); renderLevel();
-}
+$("#levelSelect").onchange = e => setLevel(parseInt(e.target.value));
+function setLevel(i){ S.level = Math.max(0, Math.min(LEVELS.length-1, i)); S.scores = []; store.set("level", S.level); renderLevel(); }
 function renderLevel(){
   const l = LEVELS[S.level];
   $("#levelName").textContent = `${l.name} · ${l.he}`;
@@ -202,364 +262,424 @@ function renderLevel(){
 }
 renderLevel();
 
-/* ---------------- Text-to-speech ---------------- */
+/* ================= Voices / TTS ================= */
 let voices = [];
-function loadVoices(){
-  voices = speechSynthesis.getVoices();
-  const nl = pickVoice("nl"), he = pickVoice("he");
-  $("#voiceInfo").textContent = `קול הולנדי: ${nl?nl.name:"לא נמצא"} · קול עברי: ${he?he.name:"לא נמצא (ההסברים יוצגו כטקסט)"}`;
+const NATURAL = /natural|neural|online|enhanced|premium|siri|wavenet|studio|journey/i;
+const normLang = v => v.lang.toLowerCase().replace("_","-");
+function voicesFor(lang){
+  return voices.filter(v => lang==="he" ? /^(he|iw)/.test(normLang(v)) : normLang(v).startsWith(lang));
 }
-if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); }
+function scoreVoice(v, lang){
+  let s = 0, l = normLang(v);
+  if(NATURAL.test(v.name)) s += 20;
+  if(/google/i.test(v.name)) s += 6;
+  if(/compact|eloquence|novelty|bad news|bells|bubbles|jester|whisper|zarvox|trinoids|organ|boing|cellos|albert|fred|junior|ralph|kathy|superstar|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/i.test(v.name)) s -= 30;
+  if(lang==="nl" && l==="nl-nl") s += 4;
+  if(lang==="en" && (l==="en-us"||l==="en-gb")) s += 3;
+  return s;
+}
+function rankedVoices(lang){ return voicesFor(lang).slice().sort((a,b)=>scoreVoice(b,lang)-scoreVoice(a,lang)); }
 function pickVoice(lang){
-  const norm = v => v.lang.toLowerCase().replace("_","-");
-  const c = voices.filter(v => lang==="he" ? (norm(v).startsWith("he")||norm(v).startsWith("iw")) : norm(v).startsWith("nl"));
-  const nlNL = c.filter(v=>/nl-nl/i.test(v.lang.replace("_","-")));
-  const pool = nlNL.length?nlNL:c;
-  return pool.find(v=>/natural|neural|online|google/i.test(v.name)) || pool[0] || null;
+  const c = rankedVoices(lang); if(!c.length) return null;
+  const pref = S.voice[lang]; return (pref && c.find(v=>v.voiceURI===pref)) || c[0];
 }
+function fillVoiceSelects(){
+  const fill = (sel, lang) => {
+    const list = rankedVoices(lang), cur = pickVoice(lang);
+    sel.innerHTML = list.length ? list.map(v=>`<option value="${esc(v.voiceURI)}">${NATURAL.test(v.name)?"✨ ":""}${esc(v.name)} (${esc(v.lang)})</option>`).join("")
+                                : `<option value="">לא נמצא קול במכשיר</option>`;
+    if(cur) sel.value = cur.voiceURI;
+  };
+  fill($("#voice_nl"), "nl"); fill($("#voice_ex"), EX());
+}
+function loadVoices(){ voices = speechSynthesis.getVoices(); if(voices.length) fillVoiceSelects(); }
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = loadVoices; loadVoices(); setTimeout(loadVoices, 800); }
+
+document.querySelectorAll("[data-test]").forEach(b=>b.onclick = () => {
+  syncSettings(); speechSynthesis.cancel();
+  if(b.dataset.test==="nl") speak("Hallo! Hoe gaat het met je? Ik ben je leraar Nederlands.", "nl");
+  else speak(EX()==="he" ? "שלום! אני המורה שלך להולנדית. נתחיל לאט." : "Hi! I'm your Dutch tutor. Let's take it nice and slow.", EX());
+});
+
 function speak(text, lang="nl", rate){
   return new Promise(res=>{
+    text = String(text||"").trim();
     if(!text || !("speechSynthesis" in window)) return res();
-    if(lang==="he" && (!S.speakHe || !pickVoice("he"))) return res();
+    if(lang!=="nl" && !S.speakExpl) return res();
+    const v = pickVoice(lang);
+    if(lang==="he" && !v) return res();
     const u = new SpeechSynthesisUtterance(text);
-    const v = pickVoice(lang); if(v) u.voice = v;
-    u.lang = lang==="nl" ? "nl-NL" : "he-IL";
-    u.rate = rate || (lang==="nl" ? S.rate : 1.05);
+    if(v) u.voice = v;
+    u.lang = v ? v.lang : (lang==="nl"?"nl-NL":lang==="he"?"he-IL":"en-US");
+    u.rate = rate || (lang==="nl" ? S.rate : 1.0);
+    u.pitch = 1;
     let done=false; const finish=()=>{ if(!done){done=true; clearTimeout(t); res();} };
-    const t = setTimeout(finish, 4000 + text.length*130);
+    const t = setTimeout(finish, 5000 + text.length*120);
     u.onend = finish; u.onerror = finish;
-    setStatus("speaking", lang==="nl" ? "המורה מדבר…" : "הסבר…");
+    setStatus("speaking","המורה מדבר…");
     speechSynthesis.speak(u);
   });
 }
-
-/* ---------------- Speech recognition ---------------- */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if(!SR) $("#browserWarn").style.display = "block";
-const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && /Macintosh/.test(navigator.userAgent));
-S.tapToTalk = store.get("tapToTalk", IS_MOBILE);
-
-const SR_ERRORS = {
-  "not-allowed":"Chrome חוסם את המיקרופון. לחץ על סמל המנעול/ההגדרות משמאל לשורת הכתובת → מיקרופון → אפשר, ורענן את הדף.",
-  "service-not-allowed":"Chrome לא מאפשר זיהוי דיבור בדף הזה. ודא שאתה ב-Google Chrome רגיל (לא חלון גלישה בסתר).",
-  "audio-capture":"לא נמצא מיקרופון פעיל. בדוק ב-Windows: הגדרות → מערכת → קול → קלט, שהמיקרופון הנכון נבחר.",
-  "network":"זיהוי הדיבור של Chrome צריך חיבור לאינטרנט ולא הצליח להתחבר לשרת שלו.",
-  "no-speech":"המיקרופון פתוח אבל לא נקלט דיבור. אם מד העוצמה הירוק לא זז כשאתה מדבר — המיקרופון מושתק או שנבחר מיקרופון לא נכון.",
-  "language-not-supported":"זיהוי דיבור בהולנדית לא נתמך בדפדפן הזה."
-};
-
-/* mic permission + level meter */
-let micStream = null, meterRAF = null, analyser = null;
-async function ensureMic(){
-  if(micStream) return true;
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ addNote("⚠️ הדפדפן לא מאפשר גישה למיקרופון בדף הזה."); return false; }
-  try{
-    micStream = await navigator.mediaDevices.getUserMedia({audio:true});
-    const ctx = new (window.AudioContext||window.webkitAudioContext)();
-    const track = micStream.getAudioTracks()[0];
-    addNote(`🎤 מיקרופון: ${esc(track && track.label ? track.label : "מאושר")}`);
-    // Release it right away: on phones speech recognition can't use the mic while another stream holds it.
-    micStream.getTracks().forEach(t=>t.stop()); try{ ctx.close(); }catch(e){}
-    micStream = "ok"; analyser = null;
-    return true;
-  }catch(e){
-    const msg = e.name==="NotAllowedError" ? SR_ERRORS["not-allowed"]
-      : e.name==="NotFoundError" ? SR_ERRORS["audio-capture"]
-      : `שגיאת מיקרופון: ${e.name} ${e.message}`;
-    addNote(`⚠️ ${esc(msg)}`); setStatus("idle","אין גישה למיקרופון"); return false;
+async function speakSegments(segs){
+  for(const s of (segs||[])){
+    if(!S.running && !S.helpActive) return;
+    const lang = s.lang==="nl" ? "nl" : EX();
+    await speak(s.text, lang, lang==="nl" ? Math.max(0.7, S.rate-0.05) : undefined);
   }
 }
-function meterOn(){
-  if(!analyser) return; $("#meterWrap").style.display = "inline-block";
-  const buf = new Uint8Array(analyser.fftSize);
-  const tick = () => {
-    analyser.getByteTimeDomainData(buf);
-    let peak = 0; for(const v of buf) peak = Math.max(peak, Math.abs(v-128));
-    $("#meter").style.width = Math.min(100, peak*1.6) + "%";
-    meterRAF = requestAnimationFrame(tick);
-  }; tick();
-}
-function meterOff(){ cancelAnimationFrame(meterRAF); $("#meterWrap").style.display = "none"; $("#meter").style.width = "0"; }
+const segText = segs => (segs||[]).map(s => s.lang==="nl" ? `<span class="nl"><b>${esc(s.text)}</b></span>` : esc(s.text)).join(" ");
 
-function listen(){
+/* ================= Speech recognition ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(!SR) $("#browserWarn").style.display = "block";
+const SR_ERRORS = {
+  "not-allowed":"הדפדפן חוסם את המיקרופון. אפשר גישה למיקרופון בהגדרות האתר (סמל המנעול ליד הכתובת) ורענן.",
+  "service-not-allowed":"הדפדפן לא מאפשר זיהוי דיבור בדף הזה (אולי גלישה בסתר?).",
+  "audio-capture":"לא נמצא מיקרופון פעיל, או שאפליקציה אחרת משתמשת בו.",
+  "network":"זיהוי הדיבור צריך חיבור לאינטרנט ולא הצליח להתחבר.",
+  "language-not-supported":"השפה הזו לא נתמכת בזיהוי הדיבור של הדפדפן."
+};
+let micOk = false;
+async function ensureMic(){
+  if(micOk) return true;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ micOk = true; return true; }
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:true});
+    st.getTracks().forEach(t=>t.stop());     // release immediately — phones can't share the mic with recognition
+    micOk = true; return true;
+  }catch(e){
+    addNote(`⚠️ ${esc(e.name==="NotAllowedError" ? SR_ERRORS["not-allowed"] : e.name==="NotFoundError" ? SR_ERRORS["audio-capture"] : e.name+" "+e.message)}`);
+    setStatus("idle","אין גישה למיקרופון"); return false;
+  }
+}
+
+/* listen(lang, mode) → {kind:"speech"|"typed"|"help", text, segments, error} */
+function listen(lang="nl-NL", mode="answer"){
   return new Promise(resolve=>{
-    let finals = [], interim = "", err = null, heard = false, settled = false;
-    let silenceTimer = null, startTimer = null;
-    const finish = (typed) => {
+    let finals=[], interim="", err=null, heard=false, settled=false, silenceTimer=null, startTimer=null;
+    const ev=[]; S.lastEvents = ev;
+    const talk = $("#talkBtn");
+    const finish = (arg) => {
       if(settled) return; settled = true;
       clearTimeout(silenceTimer); clearTimeout(startTimer);
-      S.answerResolve = null; $("#doneBtn").disabled = true;
+      S.answerResolve = null; $("#doneBtn").disabled = true; $("#helpBtn").disabled = !S.running;
+      talk.style.display = "none";
       try{ S.rec && S.rec.abort(); }catch(e){}
-      $("#live").textContent = ""; meterOff();
-      if(typed!==undefined) return resolve({text:typed, typed:true, segments:[]});
+      $("#live").textContent = "";
+      if(arg && arg.help) return resolve({kind:"help"});
+      if(arg && arg.typed!==undefined) return resolve({kind:"typed", text:arg.typed, segments:[]});
       const text = finals.map(f=>f.alts[0].t).join(" ").replace(/\s+/g," ").trim() || interim.trim();
-      resolve({text, typed:false, segments:finals, error:err});
+      resolve({kind:"speech", text, segments:finals, error:err});
     };
     S.answerResolve = finish;
     $("#doneBtn").disabled = false;
-    if(!SR){ setStatus("idle","הקלד את התשובה למטה"); return; }
+    $("#helpBtn").disabled = mode==="help";
+    if(!SR){ setStatus("idle","הקלד למטה"); return; }
 
     const r = new SR(); S.rec = r;
-    r.lang = "nl-NL"; r.continuous = !IS_MOBILE; r.interimResults = true; r.maxAlternatives = 3;
-    const ev = []; S.lastEvents = ev;
-    ["start","audiostart","soundstart","speechstart","speechend","soundend","audioend","nomatch"].forEach(n=>{
-      r.addEventListener(n, ()=>{ ev.push(n); if(n==="soundstart"||n==="speechstart") $("#micDot").className="mic listening"; });
-    });
+    r.lang = lang; r.continuous = !IS_MOBILE; r.interimResults = true; r.maxAlternatives = 3;
+    ["start","audiostart","soundstart","speechstart","speechend","nomatch"].forEach(n=>r.addEventListener(n,()=>ev.push(n)));
     r.onresult = e => {
-      ev.push("result");
-      heard = true; clearTimeout(startTimer);
-      interim = "";
+      ev.push("result"); heard = true; clearTimeout(startTimer); interim = "";
       for(let i=e.resultIndex;i<e.results.length;i++){
         const res = e.results[i];
-        if(res.isFinal){
-          finals.push({alts:[...res].map(a=>({t:a.transcript.trim(), c:Math.round((a.confidence||0)*100)/100}))});
-        } else interim += res[0].transcript;
+        if(res.isFinal) finals.push({alts:[...res].map(a=>({t:a.transcript.trim(), c:Math.round((a.confidence||0)*100)/100}))});
+        else interim += res[0].transcript;
       }
       $("#live").textContent = (finals.map(f=>f.alts[0].t).join(" ")+" "+interim).trim();
       clearTimeout(silenceTimer);
       silenceTimer = setTimeout(()=>{ try{ r.stop(); }catch(e){} }, 3000);
     };
     r.onerror = e => { err = e.error; ev.push("error:"+e.error); };
-    r.onend = () => { ev.push("end"); if(!settled){ setTimeout(()=>finish(), 150); } };
+    r.onend = () => { ev.push("end"); if(!settled) setTimeout(()=>finish(), 150); };
+    const label = mode==="help" ? (lang==="he-IL"?"מקשיב לשאלה (עברית)…":lang==="nl-NL"?"מקשיב לשאלה (הולנדית)…":"מקשיב לשאלה (אנגלית)…") : "מקשיב… דבר בהולנדית";
     const begin = () => {
       if(settled) return;
-      $("#talkBtn").style.display = "none";
-      try{ r.start(); setStatus("listening","מקשיב… דבר עכשיו"); }
-      catch(e){ err = "start-failed: "+e.message; finish(); return; }
+      talk.style.display = "none";
+      try{ r.start(); setStatus("listening", label); }
+      catch(e){ err = "start-failed"; finish(); return; }
       startTimer = setTimeout(()=>{ if(!heard){ try{ r.stop(); }catch(e){} } }, 12000);
     };
     if(S.tapToTalk){
-      const b = $("#talkBtn"); b.style.display = "block";
-      b.onclick = begin;
-      setStatus("idle","לחץ על 🎤 ודבר");
+      talk.textContent = mode==="help" ? "🎤 לחץ ושאל" : "🎤 לחץ ודבר";
+      talk.classList.toggle("helpmode", mode==="help");
+      talk.style.display = "block"; talk.onclick = begin;
+      setStatus("idle", mode==="help" ? "לחץ ושאל את השאלה שלך" : "לחץ על 🎤 וענה בהולנדית");
     } else setTimeout(begin, 350);
   });
 }
-$("#tapToTalk").checked = S.tapToTalk;
-$("#tapToTalk").addEventListener("change", e=>{ S.tapToTalk = e.target.checked; store.set("tapToTalk", S.tapToTalk); });
 $("#doneBtn").onclick = () => { if(S.rec){ try{ S.rec.stop(); }catch(e){} } };
+$("#helpBtn").onclick = () => {
+  if(S.answerResolve) S.answerResolve({help:true});
+};
 $("#typeBox").addEventListener("keydown", e=>{
-  if(e.key==="Enter" && e.target.value.trim() && S.answerResolve){
-    const v = e.target.value.trim(); e.target.value = ""; S.answerResolve(v);
-  }
+  if(e.key!=="Enter") return;
+  const v = e.target.value.trim(); if(!v) return;
+  if(v.startsWith("?") && S.running){ e.target.value=""; S.pendingTypedHelp = v.slice(1).trim(); if(S.answerResolve) S.answerResolve({help:true}); return; }
+  if(S.answerResolve){ e.target.value = ""; S.answerResolve({typed:v}); }
 });
 
-/* ---------------- Claude ---------------- */
-function systemPrompt(){
-  const l = LEVELS[S.level];
-  return `You are a warm, patient Dutch speaking tutor. The learner is an adult native Hebrew speaker from Israel who recently moved to the Netherlands with his family (partner and two young kids) and needs practical, everyday Dutch.
+/* ================= Claude ================= */
+const LEARNER = `The learner is an adult native Hebrew speaker from Israel who recently moved to the Netherlands with his family (partner and two young kids). He speaks English well and prefers explanations in ${"${LANG}"}. He needs practical, everyday Dutch.`;
 
-This is a SPOKEN conversation. The learner's answer reaches you as speech-recognition output from Chrome (lang nl-NL), with per-segment confidence scores and alternative transcripts. If "typed": true, he typed it and there is no pronunciation evidence.
+function tutorPrompt(){
+  const l = LEVELS[S.level];
+  return `You are a warm, patient, encouraging Dutch speaking tutor — like a friendly human teacher, never robotic.
+${LEARNER.replace("${LANG}", EXNAME())}
+
+This is a SPOKEN conversation. The learner's answer reaches you as speech-recognition output (lang nl-NL), with per-segment confidence and alternative transcripts. If kind is "typed", he typed it and there is no pronunciation evidence.
 
 CURRENT LEVEL: ${l.name} — ${l.desc}
 
 Each turn:
-1. Evaluate his answer to the question: vocabulary, grammar, verb conjugation, de/het, word order (V2, inversion, verb-final in subclauses), and whether it actually answers the question. Be encouraging but correct real errors. Ignore missing punctuation/capitals (speech recognition drops them).
-2. Pronunciation: you CANNOT hear audio. Infer likely pronunciation problems ONLY from evidence: low confidence (< 0.75), a word recognized as a different, similar-sounding Dutch word, an English/nonsense word in place of a Dutch one, or alternatives that disagree on a word. When there is evidence, name the word and the likely sound (g/ch, ui, eu, ij/ei, uu vs oe, aa vs a, r, final -en, sch) and give a short tip for a Hebrew speaker (you may approximate sounds with Hebrew letters, e.g. "g הולנדית ≈ ח' גרונית"). With no evidence, return an empty list — never invent pronunciation errors.
-3. If the transcript is empty or so garbled the answer can't be interpreted, set "understood": false and ask him (in feedback_he) to try again; keep next_question fields equal to the same question.
-4. Then ask ONE next question at the current level, short, natural spoken Dutch, continuing the conversation naturally (react briefly to what he said when it fits, e.g. "Leuk! ..."). Vary topics across turns; avoid repeating questions from the history.
+1. If his answer is really a request for help or clarification (e.g. "Ik begrijp het niet", "Wat betekent ...?", "Sorry?", "Kunt u dat herhalen?", or English/Hebrew words asking something), set "help": true, explain or rephrase simply in feedback_spoken, and set next_question_nl to the same question asked more simply. Do not score it.
+2. Otherwise evaluate: vocabulary, grammar, verb conjugation, de/het, word order (V2, inversion, verb-final in subclauses), and whether it answers the question. Be encouraging but correct real errors. Ignore missing punctuation/capitals.
+3. Pronunciation: you CANNOT hear audio. Infer likely problems ONLY from evidence: low confidence (< 0.75), a word recognised as a different similar-sounding Dutch word, an English/nonsense word in place of a Dutch one, or alternatives disagreeing on a word. Then name the word and the likely sound (g/ch, ui, eu, ij/ei, uu vs oe, aa vs a, r, final -en, sch) with a short practical tip in ${EXNAME()}. With no evidence return an empty list — never invent pronunciation errors.
+4. If the transcript is empty or too garbled to interpret, set "understood": false and ask him to try again in feedback_spoken; keep next_question_nl the same.
+5. Then ask ONE next question at the current level: short, natural spoken Dutch that continues the conversation (react briefly to what he said when it fits, e.g. "Leuk! ..."). Vary topics; don't repeat questions from the history.
 
-All Hebrew text: short, natural, spoken-friendly (it is read aloud), no markdown, no bullet characters. feedback_he: at most 2 short sentences. Put Dutch words in Hebrew sentences only when necessary.
+feedback_spoken is READ ALOUD by text-to-speech, as a list of segments. Write ${EXNAME()} segments with "lang":"${EX()}" and put every Dutch word or phrase in its own segment with "lang":"nl" so it's pronounced by a Dutch voice. Sound natural and warm, like talking to a friend: contractions, varied praise ("Nice!", "Good one.", "Almost —"), 1–2 short sentences total. Don't read out the full corrected sentence (the app plays it separately).
 
-Return ONLY a JSON object, no prose before or after:
+Return ONLY a JSON object:
 {
+  "help": false,
   "understood": true,
   "is_correct": true,
   "score": 0-10,
-  "corrected_dutch": "the most natural correct version of HIS answer in Dutch (same meaning, his level); empty string if his answer was already correct",
-  "mistakes": [{"wrong":"...", "right":"...", "explain_he":"one-sentence explanation in Hebrew"}],
-  "pronunciation": [{"word":"...", "tip_he":"..."}],
-  "feedback_he": "spoken feedback in Hebrew",
+  "corrected_dutch": "most natural correct version of HIS answer (same meaning, his level); empty string if already correct",
+  "mistakes": [{"wrong":"...", "right":"...", "explain":"one short sentence in ${EXNAME()}"}],
+  "pronunciation": [{"word":"...", "tip":"short tip in ${EXNAME()}"}],
+  "feedback_spoken": [{"lang":"${EX()}","text":"..."},{"lang":"nl","text":"..."}],
   "next_question_nl": "...",
-  "next_question_he": "Hebrew translation of the next question",
-  "hint_he": "a short Hebrew hint on how he could start answering (may include a Dutch starter like 'Ik woon in...')"
+  "next_question_translation": "Hebrew translation of the next question",
+  "hint": "short hint in Hebrew on how to start answering, may include a Dutch starter"
 }
 Score guide: 10 perfect and natural; 8–9 small slip; 5–7 understandable with clear errors; 2–4 hard to understand or very incomplete; 0–1 no real answer.`;
 }
 
-async function askClaude(payload){
+function helpPrompt(){
+  const l = LEVELS[S.level];
+  return `You are a warm, patient Dutch tutor. ${LEARNER.replace("${LANG}", EXNAME())}
+He paused the speaking exercise to ask you something (a word meaning, grammar, why something was corrected, how to say something, pronunciation, culture…). His level: ${l.name}.
+Answer like a friendly human tutor talking out loud: clear, concrete, short (2–5 sentences), with one or two Dutch examples if useful. No lists or markdown — it is read aloud.
+If his question came through speech recognition and looks garbled, make your best guess or ask him to rephrase.
+
+Return ONLY JSON:
+{"spoken":[{"lang":"${EX()}","text":"..."},{"lang":"nl","text":"Dutch example"},{"lang":"${EX()}","text":"..."}]}
+Put every Dutch word/phrase in its own "nl" segment so a Dutch voice pronounces it.`;
+}
+
+async function callClaude(system, messages, maxTokens=1500){
   if(!S.key) throw new Error("חסר מפתח API — פתח את ההגדרות והדבק אותו.");
-  const body = { model:S.model, max_tokens:1500, system:systemPrompt(),
-    messages:[{role:"user", content:JSON.stringify(payload, null, 1)}] };
   let r;
   try{
     r = await fetch("https://api.anthropic.com/v1/messages", {
       method:"POST",
       headers:{ "content-type":"application/json", "x-api-key":S.key,
         "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" },
-      body:JSON.stringify(body)
+      body:JSON.stringify({ model:S.model, max_tokens:maxTokens, system, messages })
     });
   }catch(e){ throw new Error("אין חיבור לשרת של Anthropic. בדוק את החיבור לאינטרנט."); }
   if(!r.ok){
-    let m = ""; try{ m = (await r.json()).error.message; }catch(e){}
+    let m=""; try{ m=(await r.json()).error.message; }catch(e){}
     if(r.status===401) throw new Error("מפתח ה-API לא תקין.");
+    if(/credit/i.test(m)) throw new Error("נגמרה היתרה בחשבון ה-API. טען יתרה ב-platform.claude.com.");
     throw new Error(`שגיאה מהשרת (${r.status}) ${m}`);
   }
   const j = await r.json();
   const t = (j.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  const a=t.indexOf("{"), b=t.lastIndexOf("}");
   if(a<0||b<0) throw new Error("התשובה מהמודל לא הייתה בפורמט הצפוי.");
   return JSON.parse(t.slice(a,b+1));
 }
+const askTutor = payload => callClaude(tutorPrompt(), [{role:"user", content:JSON.stringify(payload,null,1)}]);
 
-/* ---------------- Rendering ---------------- */
-function setStatus(kind, text){
-  $("#micDot").className = "mic " + (kind||"");
-  $("#statusText").textContent = text;
-}
+/* ================= Rendering ================= */
+function setStatus(kind, text){ $("#micDot").className = "mic "+(kind||""); $("#statusText").textContent = text; }
+function scrollDown(){ window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}); }
 function addTutor(q){
   const d = document.createElement("div"); d.className = "msg tutor";
   d.innerHTML = `<div class="q nl">${esc(q.nl)}</div>
-    <div class="tr hidden">${esc(q.he||"")}${q.hint?`<br>💡 ${esc(q.hint)}`:""}</div>
+    <div class="tr hidden">${esc(q.tr||"")}${q.hint?`<br>💡 ${esc(q.hint)}`:""}</div>
     <button class="btn small" style="margin-top:8px">הצג תרגום ורמז</button>`;
   const btn = d.querySelector("button");
   btn.onclick = () => { d.querySelector(".tr").classList.toggle("hidden"); btn.remove(); };
   $("#log").appendChild(d); scrollDown();
 }
-function addMe(ans){
-  const d = document.createElement("div"); d.className = "msg me";
-  const conf = ans.segments.length ? Math.min(...ans.segments.map(s=>s.alts[0].c)) : null;
-  d.innerHTML = `<div class="nl">${esc(ans.text)}</div>` +
-    (ans.typed ? `<div class="conf">הוקלד</div>` : conf!==null ? `<div class="conf">ביטחון הזיהוי: ${Math.round(conf*100)}%</div>` : "");
+function addMe(ans, isHelp){
+  const d = document.createElement("div"); d.className = "msg me" + (isHelp?" helpq":"");
+  const conf = ans.segments && ans.segments.length ? Math.min(...ans.segments.map(s=>s.alts[0].c)) : null;
+  d.innerHTML = `${isHelp?"❓ ":""}<span class="${isHelp && S.helpLang==="he-IL" ? "" : "nl"}">${esc(ans.text)}</span>` +
+    (!isHelp && ans.kind==="typed" ? `<div class="conf">הוקלד</div>` : (!isHelp && conf!==null ? `<div class="conf">ביטחון הזיהוי: ${Math.round(conf*100)}%</div>` : ""));
   $("#log").appendChild(d); scrollDown();
 }
 function addFeedback(fb){
   const d = document.createElement("div");
-  d.className = "fb " + (fb.is_correct ? "good" : "fix");
-  let h = `<h4>${fb.is_correct ? "✅ מצוין" : "✏️ תיקון"} · ציון ${fb.score}/10</h4><div>${esc(fb.feedback_he)}</div>`;
+  const dir = EX()==="he" ? "" : "ltr";
+  d.className = "fb " + (fb.help ? "helpa" : fb.is_correct ? "good" : "fix");
+  let h = fb.help ? `<h4>💬</h4>` : `<h4>${fb.is_correct ? "✅" : "✏️"} ${fb.score!=null?`${fb.score}/10`:""}</h4>`;
+  h += `<div class="${dir}">${segText(fb.feedback_spoken)}</div>`;
   if(fb.corrected_dutch) h += `<div class="corr nl">${esc(fb.corrected_dutch)}</div>`;
-  if(fb.mistakes && fb.mistakes.length){
-    h += `<ul>` + fb.mistakes.map(m=>`<li><span class="nl"><span class="wrong">${esc(m.wrong)}</span> → <span class="right">${esc(m.right)}</span></span> — ${esc(m.explain_he)}</li>`).join("") + `</ul>`;
-  }
-  if(fb.pronunciation && fb.pronunciation.length){
-    h += `<div style="margin-top:8px"><b>🗣 הגייה:</b></div><ul>` + fb.pronunciation.map(p=>`<li><b class="nl">${esc(p.word)}</b> — ${esc(p.tip_he)}</li>`).join("") + `</ul>`;
-  }
+  if(fb.mistakes && fb.mistakes.length)
+    h += `<ul class="${dir}">` + fb.mistakes.map(m=>`<li><span class="nl"><span class="wrong">${esc(m.wrong)}</span> → <span class="right">${esc(m.right)}</span></span> — ${esc(m.explain)}</li>`).join("") + `</ul>`;
+  if(fb.pronunciation && fb.pronunciation.length)
+    h += `<div style="margin-top:8px"><b>🗣</b></div><ul class="${dir}">` + fb.pronunciation.map(p=>`<li><b class="nl">${esc(p.word)}</b> — ${esc(p.tip)}</li>`).join("") + `</ul>`;
   d.innerHTML = h; $("#log").appendChild(d); scrollDown();
   return d;
+}
+function addHelpAnswer(segs){
+  const d = document.createElement("div"); d.className = "fb helpa";
+  d.innerHTML = `<h4>💬</h4><div class="${EX()==="he"?"":"ltr"}">${segText(segs)}</div>`;
+  $("#log").appendChild(d); scrollDown();
 }
 function addNote(html){
   const d = document.createElement("div"); d.className = "muted"; d.style.textAlign = "center";
   d.innerHTML = html; $("#log").appendChild(d); scrollDown();
 }
-function scrollDown(){ window.scrollTo({top:document.body.scrollHeight, behavior:"smooth"}); }
 
-/* ---------------- Repeat-after-me drill ---------------- */
+/* ================= Help flow ================= */
+async function helpFlow(tok){
+  S.helpActive = true;
+  try{
+    let text = S.pendingTypedHelp; S.pendingTypedHelp = null;
+    if(!text){
+      await speak(say().helpPrompt, EX());
+      if(!alive(tok)) return;
+      const ans = await listen(S.helpLang, "help");
+      if(!alive(tok)) return;
+      if(ans.kind==="help") return;
+      text = ans.text;
+      if(!text){ addNote(`🎤 לא נקלטה שאלה <span class="conf nl">[${esc(S.lastEvents.join(" › "))}]</span>`); return; }
+    }
+    addMe({text, kind:"speech"}, true);
+    setStatus("thinking","המורה חושב…");
+    const ctx = {
+      level: LEVELS[S.level].name,
+      current_question_nl: S.currentQ && S.currentQ.nl,
+      last_feedback: S.lastFeedback || undefined,
+      recent_history: recentHistory()
+    };
+    S.helpThread.push({role:"user", content: S.helpThread.length ? text : `Context: ${JSON.stringify(ctx)}\n\nMy question: ${text}`});
+    const r = await callClaude(helpPrompt(), S.helpThread.slice(-8), 900);
+    if(!alive(tok)) return;
+    S.helpThread.push({role:"assistant", content: JSON.stringify(r)});
+    addHelpAnswer(r.spoken);
+    await speakSegments(r.spoken);
+  } finally { S.helpActive = false; }
+}
+
+/* ================= Drill ================= */
 const normWords = s => s.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}\s'-]/gu," ").split(/\s+/).filter(Boolean);
-
 async function drill(sentence, fbEl, tok){
   for(let attempt=0; attempt<2; attempt++){
     if(!alive(tok)) return;
     await speak(attempt===0 ? "Zeg het na:" : "Nog een keer:", "nl");
-    await speak(sentence, "nl", Math.max(0.6, S.rate-0.1));
+    await speak(sentence, "nl", Math.max(0.65, S.rate-0.1));
     if(!alive(tok)) return;
-    const ans = await listen();
+    const ans = await listen("nl-NL", "drill");
     if(!alive(tok)) return;
-    const heardWords = new Set(ans.typed ? normWords(ans.text) :
-      ans.segments.flatMap(s=>s.alts.flatMap(a=>normWords(a.t))).concat(normWords(ans.text)));
-    const target = sentence.split(/\s+/);
+    if(ans.kind==="help"){ await helpFlow(tok); continue; }
+    const heardWords = new Set(ans.kind==="typed" ? normWords(ans.text) :
+      ans.segments.flatMap(s=>s.alts.flatMap(a=>normWords(a.t))).concat(normWords(ans.text||"")));
     const missed = [];
-    const html = target.map(w=>{
+    const html = sentence.split(/\s+/).map(w=>{
       const n = normWords(w)[0]; if(!n) return esc(w);
       const ok = heardWords.has(n); if(!ok) missed.push(w.replace(/[^\p{L}\p{N}'-]/gu,""));
       return `<span class="${ok?"w-ok":"w-miss"}">${esc(w)}</span>`;
     }).join(" ");
     const div = document.createElement("div"); div.className = "drill nl";
     div.innerHTML = `🔁 ${html}`; fbEl.appendChild(div); scrollDown();
-    if(!missed.length){ await speak("Goed zo!", "nl"); return; }
+    if(!missed.length){ await speak(["Goed zo!","Heel goed!","Perfect!"][Math.floor(Math.random()*3)], "nl"); return; }
     if(attempt===0){
-      await speak(`כמעט. שים לב ל: ${missed.slice(0,3).join(", ")}`, "he");
-      for(const w of missed.slice(0,3)){ if(!alive(tok)) return; await speak(w, "nl", 0.6); }
-    } else {
-      await speak("לא נורא, נמשיך הלאה.", "he");
-    }
+      await speak(say().almost(""), EX());
+      for(const w of missed.slice(0,3)){ if(!alive(tok)) return; await speak(w, "nl", 0.65); }
+    } else await speak(say().moveOn, EX());
   }
 }
 
-/* ---------------- Main loop ---------------- */
+/* ================= Main loop ================= */
 const alive = tok => S.running && tok===S.token;
+const recentHistory = () => S.history.slice(-6).map(h=>({q:h.q, answer:h.a, corrected:h.c||undefined}));
 
-function recentHistory(){
-  return S.history.slice(-6).map(h=>({q:h.q, answer:h.a, corrected:h.c||undefined}));
-}
-
-async function nextFromStart(){
+async function freshQuestion(task){
   setStatus("thinking","המורה מכין שאלה…");
-  const r = await askClaude({task:"START. No learner answer yet. Leave evaluation fields empty/neutral (understood true, is_correct true, score 0, empty lists). In next_question_nl greet him very briefly in Dutch and ask the first question at the current level.", recent_history: recentHistory()});
-  return {nl:r.next_question_nl, he:r.next_question_he, hint:r.hint_he};
+  const r = await askTutor({task: task || "START. No learner answer yet. Leave evaluation fields neutral (help false, understood true, is_correct true, score 0, empty lists, feedback_spoken empty). In next_question_nl greet him very briefly in Dutch and ask the first question at the current level.", recent_history: recentHistory()});
+  return {nl:r.next_question_nl, tr:r.next_question_translation, hint:r.hint};
 }
+function newQuestion(q){ S.currentQ = q; S.helpThread = []; }
 
 async function run(){
   const tok = ++S.token; S.running = true;
   $("#intro").style.display = "none";
-  ["#replayBtn","#skipBtn","#typeBox"].forEach(s=>$(s).disabled=false);
+  ["#replayBtn","#skipBtn","#typeBox","#helpBtn"].forEach(s=>$(s).disabled=false);
   $("#startBtn").textContent = "⏸ עצור";
   try{
-    if(!S.currentQ){ S.currentQ = await nextFromStart(); if(!alive(tok)) return; }
+    if(!S.currentQ){ newQuestion(await freshQuestion()); if(!alive(tok)) return; }
     let askAgain = true;
     while(alive(tok)){
       const q = S.currentQ;
       if(askAgain){ addTutor(q); await speak(q.nl, "nl"); if(!alive(tok)) return; }
       askAgain = true;
 
-      const ans = await listen();
+      const ans = await listen("nl-NL", "answer");
       if(!alive(tok)) return;
+
+      if(ans.kind==="help"){
+        await helpFlow(tok); if(!alive(tok)) return;
+        await speak(say().backTo, EX()); await speak(q.nl, "nl");
+        askAgain = false; continue;
+      }
       if(!ans.text){
-        if(ans.error && ans.error!=="no-speech" && ans.error!=="aborted"){
-          addNote(`⚠️ ${esc(SR_ERRORS[ans.error] || ("שגיאת זיהוי דיבור: " + ans.error))}`);
+        if(ans.error && !["no-speech","aborted"].includes(ans.error)){
+          addNote(`⚠️ ${esc(SR_ERRORS[ans.error] || ("שגיאת זיהוי דיבור: "+ans.error))}`);
           setStatus("idle","זיהוי הדיבור נכשל"); stop(); return;
         }
-        addNote(`🎤 לא נקלט טקסט. <span class="conf nl">[${esc((S.lastEvents||[]).join(" › ") || "no events")}]</span>`);
-        S.noSpeechCount++;
-        if(S.noSpeechCount>=3){ S.noSpeechCount=0; setStatus("idle","לא שמעתי כלום. לחץ \"התחל\" כשאתה מוכן, או הקלד תשובה."); stop(); return; }
-        await speak("לא שמעתי. נסה שוב.", "he");
-        if(!pickVoice("he") || !S.speakHe) addNote("לא נקלט דיבור — נסה שוב");
-        await speak(q.nl, "nl");
+        addNote(`🎤 לא נקלט טקסט <span class="conf nl">[${esc(S.lastEvents.join(" › ") || "no events")}]</span>`);
+        if(++S.noSpeechCount>=3){ S.noSpeechCount=0; setStatus("idle","לא נקלט דיבור. לחץ \"המשך\" כשתהיה מוכן."); stop(); return; }
+        await speak(say().noHear, EX()); await speak(q.nl, "nl");
         askAgain = false; continue;
       }
       S.noSpeechCount = 0;
-      addMe(ans);
+      addMe(ans, false);
 
       setStatus("thinking","בודק את התשובה…");
-      const fb = await askClaude({
+      const fb = await askTutor({
         task:"EVALUATE the learner's answer, then ask the next question.",
-        recent_history: recentHistory(),
-        question_nl: q.nl,
-        learner_answer: ans.text,
-        typed: ans.typed,
-        speech_segments: ans.typed ? undefined : ans.segments.map(s=>({best:s.alts[0].t, confidence:s.alts[0].c, alternatives:s.alts.slice(1).map(a=>a.t)}))
+        recent_history: recentHistory(), question_nl: q.nl,
+        learner_answer: ans.text, kind: ans.kind,
+        speech_segments: ans.kind==="typed" ? undefined : ans.segments.map(s=>({best:s.alts[0].t, confidence:s.alts[0].c, alternatives:s.alts.slice(1).map(a=>a.t)}))
       });
       if(!alive(tok)) return;
       const fbEl = addFeedback(fb);
+      S.lastFeedback = {answer: ans.text, corrected: fb.corrected_dutch, mistakes: fb.mistakes};
 
-      if(fb.understood===false){
-        await speak(fb.feedback_he, "he");
-        await speak(q.nl, "nl");
+      if(fb.help || fb.understood===false){
+        await speakSegments(fb.feedback_spoken);
+        const nq = {nl:fb.next_question_nl || q.nl, tr:fb.next_question_translation || q.tr, hint:fb.hint || q.hint};
+        S.currentQ = nq; // keep help thread
+        if(nq.nl !== q.nl){ addTutor(nq); }
+        await speak(nq.nl, "nl");
         askAgain = false; continue;
       }
 
       S.history.push({q:q.nl, a:ans.text, c:fb.corrected_dutch});
       S.scores.push(Number(fb.score)||0);
-      await speak(fb.feedback_he, "he");
+      await speakSegments(fb.feedback_spoken);
       if(!alive(tok)) return;
-
       if(!fb.is_correct && fb.corrected_dutch){ await drill(fb.corrected_dutch, fbEl, tok); if(!alive(tok)) return; }
 
-      // level logic
-      const last = S.scores.slice(-4);
-      const avg = last.reduce((a,b)=>a+b,0)/last.length;
+      const last = S.scores.slice(-4), avg = last.reduce((a,b)=>a+b,0)/(last.length||1);
       if(last.length>=4 && avg>=8 && S.level<LEVELS.length-1){
-        setLevel(S.level+1);
-        addNote(`🎉 עלית לרמה <b>${LEVELS[S.level].name}</b>`);
-        await speak(`כל הכבוד! עלית לרמה ${LEVELS[S.level].name}. השאלות יהיו קצת יותר מאתגרות.`, "he");
-        S.currentQ = null; S.currentQ = await nextFromStart(); continue;
+        setLevel(S.level+1); addNote(`🎉 עלית לרמה <b>${LEVELS[S.level].name}</b>`);
+        await speak(say().levelUp(LEVELS[S.level].name), EX());
+        newQuestion(await freshQuestion("Level just went up. Leave evaluation fields neutral. Ask a fresh question at the NEW current level, continuing naturally.")); continue;
       } else if(S.scores.length>=3 && S.scores.slice(-3).every(s=>s<=4) && S.level>0){
-        setLevel(S.level-1);
-        addNote(`נחזור רגע לרמה <b>${LEVELS[S.level].name}</b> כדי לחזק את הבסיס`);
-        await speak("בוא נחזור רגע רמה אחת אחורה כדי לחזק את הבסיס.", "he");
-        S.currentQ = null; S.currentQ = await nextFromStart(); continue;
+        setLevel(S.level-1); addNote(`נחזור לרמה <b>${LEVELS[S.level].name}</b> כדי לחזק את הבסיס`);
+        await speak(say().levelDown, EX());
+        newQuestion(await freshQuestion("Level just went down. Leave evaluation fields neutral. Ask an easier question at the current level.")); continue;
       }
       renderLevel();
-      S.currentQ = {nl:fb.next_question_nl, he:fb.next_question_he, hint:fb.hint_he};
+      newQuestion({nl:fb.next_question_nl, tr:fb.next_question_translation, hint:fb.hint});
     }
   }catch(e){
     if(alive(tok)){ addNote(`⚠️ ${esc(e.message)}`); setStatus("idle", e.message); stop(); }
@@ -570,37 +690,31 @@ function stop(){
   S.running = false; S.token++;
   try{ speechSynthesis.cancel(); }catch(e){}
   try{ S.rec && S.rec.abort(); }catch(e){}
-  if(S.answerResolve){ const f=S.answerResolve; S.answerResolve=null; }
-  $("#doneBtn").disabled = true; $("#talkBtn").style.display = "none";
-  $("#startBtn").textContent = "▶ המשך";
-  if(!/מפתח|שגיאה|חיבור|לא שמעתי/.test($("#statusText").textContent)) setStatus("idle","בהפסקה. לחץ \"המשך\" כשתרצה.");
-  $("#live").textContent = "";
+  S.answerResolve = null;
+  $("#doneBtn").disabled = true; $("#helpBtn").disabled = true; $("#talkBtn").style.display = "none";
+  $("#startBtn").textContent = "▶ המשך"; $("#live").textContent = "";
+  if(!/מפתח|שגיאה|חיבור|נקלט|יתרה|נכשל|מיקרופון/.test($("#statusText").textContent)) setStatus("idle","בהפסקה. לחץ \"המשך\" כשתרצה.");
 }
 
 $("#startBtn").onclick = () => {
   if(S.running){ stop(); return; }
   syncSettings();
-  if(!S.key){ $("#settings").classList.add("open"); addNote("⚠️ חסר מפתח API — הדבק אותו בהגדרות למעלה."); setStatus("idle","חסר מפתח API"); return; }
+  if(!S.key){ $("#settings").classList.add("open"); addNote("⚠️ חסר מפתח API — הדבק אותו בהגדרות למעלה."); return; }
   if(!/^sk-ant-/.test(S.key)){ addNote("⚠️ המפתח צריך להתחיל ב-sk-ant- — בדוק שהעתקת את כולו."); return; }
   $("#settings").classList.remove("open");
-  // unlock audio in the same click
   try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance("")); }catch(e){}
-  ensureMic().then(ok=>{ if(!ok) return; addNote("מתחבר למורה…"); run(); });
+  ensureMic().then(ok=>{ if(ok){ if(!S.currentQ) addNote("מתחבר למורה…"); run(); } });
 };
 $("#replayBtn").onclick = async () => {
   if(!S.currentQ) return;
-  const wasListening = !!S.answerResolve;
-  if(wasListening && S.rec){ try{ S.rec.abort(); }catch(e){} }
-  await speak(S.currentQ.nl, "nl", 0.65);
+  if(S.answerResolve && S.rec){ try{ S.rec.abort(); }catch(e){} }
+  await speak(S.currentQ.nl, "nl", 0.7);
 };
 $("#skipBtn").onclick = async () => {
   if(!S.running) return;
   stop();
-  try{
-    setStatus("thinking","מחפש שאלה אחרת…");
-    const r = await askClaude({task:"The learner wants a DIFFERENT question (skip). Leave evaluation fields neutral. Ask a new, different question at the current level.", recent_history: recentHistory(), skipped_question: S.currentQ && S.currentQ.nl});
-    S.currentQ = {nl:r.next_question_nl, he:r.next_question_he, hint:r.hint_he};
-  }catch(e){ addNote(`⚠️ ${esc(e.message)}`); }
+  try{ newQuestion(await freshQuestion("The learner wants a DIFFERENT question (skip). Leave evaluation fields neutral. Ask a new, different question at the current level.")); }
+  catch(e){ addNote(`⚠️ ${esc(e.message)}`); return; }
   run();
 };
 })();
