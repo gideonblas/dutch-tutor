@@ -157,6 +157,9 @@
       <option value="he-IL">עברית</option>
       <option value="nl-NL">Nederlands</option>
     </select>
+    <h3>👤 מה המורה יודע עליך</h3>
+    <div class="muted ltr" id="factsView"></div>
+    <button class="btn small" id="clearFacts" style="margin-top:6px">🗑 שכח את הפרטים</button>
     <div class="row" style="margin-top:12px"><button class="btn small" id="saveSettings">סגור</button></div>
   </div>
 
@@ -233,7 +236,7 @@ const S = {
   rate: store.get("rate",0.9), explainLang: store.get("explainLang","en"),
   helpLang: store.get("helpLang","en-US"), speakExpl: store.get("speakExpl",true),
   tapToTalk: store.get("tapToTalk", IS_MOBILE), silenceSec: store.get("silenceSec", 8),
-  voice: store.get("voice", {}), topic: store.get("topic",""),
+  voice: store.get("voice", {}), topic: store.get("topic",""), facts: store.get("facts", {}),
   level: store.get("level",0), scores:[], history:[], currentQ:null, helpThread:[], lastFeedback:null,
   sinceUpDecline:null, sinceDownDecline:null,
   gloss: new Map(),
@@ -284,7 +287,12 @@ $("#explainLang").addEventListener("change", ()=>{
   $("#helpLang").value = S.explainLang==="he" ? "he-IL" : "en-US";
   fillVoiceSelects(); syncSettings();
 });
-$("#toggleSettings").onclick = () => $("#settings").classList.toggle("open");
+function renderFacts(){
+  const f = Object.entries(S.facts);
+  $("#factsView").textContent = f.length ? f.map(([k,v])=>`${k.replace(/_/g," ")}: ${v}`).join(" · ") : "עדיין כלום — זה מתמלא מהתשובות שלך.";
+}
+$("#clearFacts").onclick = () => { S.facts = {}; store.set("facts", {}); renderFacts(); };
+$("#toggleSettings").onclick = () => { renderFacts(); $("#settings").classList.toggle("open"); };
 $("#saveSettings").onclick = () => { syncSettings(); $("#settings").classList.remove("open"); };
 if(!S.key) $("#settings").classList.add("open");
 
@@ -578,6 +586,9 @@ Each turn:
 2. Otherwise evaluate: vocabulary, grammar, verb conjugation, de/het, word order (V2, inversion, verb-final in subclauses), and whether it answers the question. Be encouraging but correct real errors. Ignore missing punctuation/capitals and speech-recognition repetitions caused by pauses.
 3. Pronunciation: you CANNOT hear audio. Infer likely problems ONLY from evidence: low confidence (< 0.75), a word recognised as a different similar-sounding Dutch word, an English/nonsense word in place of a Dutch one, or alternatives disagreeing on a word. Then name the word and the likely sound (g/ch, ui, eu, ij/ei, uu vs oe, aa vs a, r, final -en, sch) with a short practical tip in ${EXNAME()}. With no evidence return an empty list — never invent pronunciation errors.
 4. If the transcript is empty or too garbled to interpret, set "understood": false and ask him to try again in feedback_spoken; keep next_question_nl the same.
+PERSONAL FACTS — HE IS THE AUTHORITY: when a question is about him or his life (his name, age, his kids' names and ages, where he lives, his job, dates, numbers, places, preferences), the CONTENT of his answer is always correct by definition. Correct only the Dutch language around it — never the facts. If he changes a fact between attempts (42 → 43, a different name), accept the new one and keep it. Never correct or "fix" the spelling or pronunciation of personal names (Hebrew or other non-Dutch names); if speech recognition mangled a name, keep it as he said it or as it appears in KNOWN FACTS, and don't give pronunciation tips for names. Digits and number words are equivalent ("42" = "tweeënveertig"). In corrected_dutch keep his facts exactly. List every such personal word (names, numbers, places, dates) from corrected_dutch in "flexible_words" so the app won't demand he repeat them exactly. Report any new or changed fact about him in "facts_update" (short English key → value, e.g. {"son_name":"Tom","age":"43"}).
+KNOWN FACTS about the learner (from his earlier answers; he may update them): ${JSON.stringify(S.facts)}
+
 5. Then ask ONE next question at the current level and topic: short, natural spoken Dutch that continues the conversation (react briefly to what he said when it fits, e.g. "Leuk! ..."). Don't repeat questions from the history.
 
 feedback_spoken is READ ALOUD by text-to-speech, as a list of segments. Write ${EXNAME()} segments with "lang":"${EX()}" and put every Dutch word or phrase in its own segment with "lang":"nl" so it's pronounced by a Dutch voice. Sound natural and warm: contractions, varied praise ("Nice!", "Good one.", "Almost —"), 1–2 short sentences total. Don't read out the full corrected sentence (the app plays it separately).
@@ -597,7 +608,9 @@ Return ONLY a JSON object:
   "next_question_nl": "...",
   "next_question_translation": "Hebrew translation of the next question",
   "hint": "short hint in Hebrew on how to start answering, may include a Dutch starter",
-  "glossary": {"dutchword":"תרגום"}
+  "glossary": {"dutchword":"תרגום"},
+  "flexible_words": ["Tom", "43"],
+  "facts_update": {}
 }
 Score guide: 10 perfect and natural; 8–9 small slip; 5–7 understandable with clear errors; 2–4 hard to understand or very incomplete; 0–1 no real answer.`;
 }
@@ -633,7 +646,14 @@ async function callClaude(system, messages, maxTokens=1800, model){
   if(a<0||b<0) throw new Error("התשובה מהמודל לא הייתה בפורמט הצפוי.");
   return JSON.parse(t.slice(a,b+1));
 }
-const askTutor = async payload => { const r = await callClaude(tutorPrompt(), [{role:"user", content:JSON.stringify(payload,null,1)}]); addGloss(r.glossary); return r; };
+const askTutor = async payload => {
+  const r = await callClaude(tutorPrompt(), [{role:"user", content:JSON.stringify(payload,null,1)}]);
+  addGloss(r.glossary);
+  if(r.facts_update && typeof r.facts_update==="object" && Object.keys(r.facts_update).length){
+    Object.assign(S.facts, r.facts_update); store.set("facts", S.facts);
+  }
+  return r;
+};
 
 /* ================= Rendering ================= */
 function setStatus(kind, text){ $("#micDot").className = "mic "+(kind||""); $("#statusText").textContent = text; }
@@ -726,7 +746,12 @@ async function helpFlow(tok){
 
 /* ================= Drill ================= */
 const normWords = s => String(s||"").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}\s'-]/gu," ").split(/\s+/).filter(Boolean);
-async function drill(sentence, fbEl, tok){
+const NUM_WORD = /^(nul|een|één|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig|honderd|duizend|\p{L}*(en|ën)(twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig))$/u;
+async function drill(sentence, fbEl, tok, flexible){
+  // words he may say differently: names, numbers, places — his facts, not ours
+  const flex = new Set((flexible||[]).flatMap(w=>normWords(w)));
+  String(sentence).split(/\s+/).forEach((tokn,i)=>{ const n = normWord(tokn); if(i>0 && /^\p{Lu}/u.test(tokn)) flex.add(n); });
+  const isFlex = n => flex.has(n) || /^\d+$/.test(n) || NUM_WORD.test(n);
   for(let attempt=0; attempt<2; attempt++){
     if(!alive(tok)) return;
     await speak(attempt===0 ? "Zeg het na:" : "Nog een keer:", "nl");
@@ -739,7 +764,7 @@ async function drill(sentence, fbEl, tok){
     const heardWords = new Set(ans.kind==="typed" ? normWords(ans.text) :
       ans.segments.flatMap(s=>s.alts.flatMap(a=>normWords(a.t))).concat(normWords(ans.text)));
     const missed = [];
-    const html = dutchHTML(sentence, n => { if(!n) return ""; const ok = heardWords.has(n); if(!ok) missed.push(n); return ok ? "w-ok" : "w-miss"; });
+    const html = dutchHTML(sentence, n => { if(!n || isFlex(n)) return ""; const ok = heardWords.has(n); if(!ok) missed.push(n); return ok ? "w-ok" : "w-miss"; });
     const div = document.createElement("div"); div.className = "drill nl";
     div.innerHTML = `🔁 ${html}`; fbEl.appendChild(div); scrollDown();
     if(!missed.length){ await speak(["Goed zo!","Heel goed!","Perfect!"][Math.floor(Math.random()*3)], "nl"); return; }
@@ -858,7 +883,7 @@ async function run(){
       renderLevel();
       await speakSegments(fb.feedback_spoken);
       if(!alive(tok)) return;
-      if(!fb.is_correct && fb.corrected_dutch){ await drill(fb.corrected_dutch, fbEl, tok); if(!alive(tok)) return; }
+      if(!fb.is_correct && fb.corrected_dutch){ await drill(fb.corrected_dutch, fbEl, tok, fb.flexible_words); if(!alive(tok)) return; }
 
       if(await maybeOfferLevelChange(tok)) continue;
       if(!alive(tok)) return;
