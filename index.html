@@ -96,6 +96,7 @@
     </div>
     <div class="row" style="margin-top:10px">
       <label style="margin:0"><input type="checkbox" id="speakHe"> הקראת ההסברים בעברית בקול</label>
+      <label style="margin:0"><input type="checkbox" id="tapToTalk"> לחץ ודבר (במקום הקשבה אוטומטית — מומלץ בטלפון)</label>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn small" id="saveSettings">שמור</button>
@@ -128,6 +129,7 @@
     <div id="status"><span class="mic" id="micDot"></span><span id="statusText">לחץ "התחל" כדי להתחיל לדבר</span>
       <span id="meterWrap" title="עוצמת המיקרופון" style="display:none;width:90px;height:8px;background:var(--line);border-radius:4px;overflow:hidden;flex:none"><span id="meter" style="display:block;height:100%;width:0;background:var(--green);transition:width .08s"></span></span>
       <span id="live"></span></div>
+    <button class="btn primary" id="talkBtn" style="display:none;font-size:20px;padding:14px">🎤 לחץ ודבר</button>
     <div class="controls">
       <button class="btn primary" id="startBtn">▶ התחל</button>
       <button class="btn" id="doneBtn" disabled>✔ סיימתי</button>
@@ -234,6 +236,8 @@ function speak(text, lang="nl", rate){
 /* ---------------- Speech recognition ---------------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if(!SR) $("#browserWarn").style.display = "block";
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && /Macintosh/.test(navigator.userAgent));
+S.tapToTalk = store.get("tapToTalk", IS_MOBILE);
 
 const SR_ERRORS = {
   "not-allowed":"Chrome חוסם את המיקרופון. לחץ על סמל המנעול/ההגדרות משמאל לשורת הכתובת → מיקרופון → אפשר, ורענן את הדף.",
@@ -252,10 +256,11 @@ async function ensureMic(){
   try{
     micStream = await navigator.mediaDevices.getUserMedia({audio:true});
     const ctx = new (window.AudioContext||window.webkitAudioContext)();
-    analyser = ctx.createAnalyser(); analyser.fftSize = 512;
-    ctx.createMediaStreamSource(micStream).connect(analyser);
     const track = micStream.getAudioTracks()[0];
-    addNote(`🎤 מיקרופון: ${esc(track ? track.label : "לא ידוע")}`);
+    addNote(`🎤 מיקרופון: ${esc(track && track.label ? track.label : "מאושר")}`);
+    // Release it right away: on phones speech recognition can't use the mic while another stream holds it.
+    micStream.getTracks().forEach(t=>t.stop()); try{ ctx.close(); }catch(e){}
+    micStream = "ok"; analyser = null;
     return true;
   }catch(e){
     const msg = e.name==="NotAllowedError" ? SR_ERRORS["not-allowed"]
@@ -295,8 +300,13 @@ function listen(){
     if(!SR){ setStatus("idle","הקלד את התשובה למטה"); return; }
 
     const r = new SR(); S.rec = r;
-    r.lang = "nl-NL"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+    r.lang = "nl-NL"; r.continuous = !IS_MOBILE; r.interimResults = true; r.maxAlternatives = 3;
+    const ev = []; S.lastEvents = ev;
+    ["start","audiostart","soundstart","speechstart","speechend","soundend","audioend","nomatch"].forEach(n=>{
+      r.addEventListener(n, ()=>{ ev.push(n); if(n==="soundstart"||n==="speechstart") $("#micDot").className="mic listening"; });
+    });
     r.onresult = e => {
+      ev.push("result");
       heard = true; clearTimeout(startTimer);
       interim = "";
       for(let i=e.resultIndex;i<e.results.length;i++){
@@ -309,16 +319,24 @@ function listen(){
       clearTimeout(silenceTimer);
       silenceTimer = setTimeout(()=>{ try{ r.stop(); }catch(e){} }, 3000);
     };
-    r.onerror = e => { err = e.error; };
-    r.onend = () => { if(!settled){ setTimeout(()=>finish(), 150); } };
-    startTimer = setTimeout(()=>{ if(!heard){ try{ r.stop(); }catch(e){} } }, 12000);
-    setTimeout(()=>{
+    r.onerror = e => { err = e.error; ev.push("error:"+e.error); };
+    r.onend = () => { ev.push("end"); if(!settled){ setTimeout(()=>finish(), 150); } };
+    const begin = () => {
       if(settled) return;
-      try{ r.start(); meterOn(); setStatus("listening","מקשיב… דבר עכשיו"); }
-      catch(e){ err = "start-failed: "+e.message; finish(); }
-    }, 350);
+      $("#talkBtn").style.display = "none";
+      try{ r.start(); setStatus("listening","מקשיב… דבר עכשיו"); }
+      catch(e){ err = "start-failed: "+e.message; finish(); return; }
+      startTimer = setTimeout(()=>{ if(!heard){ try{ r.stop(); }catch(e){} } }, 12000);
+    };
+    if(S.tapToTalk){
+      const b = $("#talkBtn"); b.style.display = "block";
+      b.onclick = begin;
+      setStatus("idle","לחץ על 🎤 ודבר");
+    } else setTimeout(begin, 350);
   });
 }
+$("#tapToTalk").checked = S.tapToTalk;
+$("#tapToTalk").addEventListener("change", e=>{ S.tapToTalk = e.target.checked; store.set("tapToTalk", S.tapToTalk); });
 $("#doneBtn").onclick = () => { if(S.rec){ try{ S.rec.stop(); }catch(e){} } };
 $("#typeBox").addEventListener("keydown", e=>{
   if(e.key==="Enter" && e.target.value.trim() && S.answerResolve){
@@ -490,7 +508,7 @@ async function run(){
           addNote(`⚠️ ${esc(SR_ERRORS[ans.error] || ("שגיאת זיהוי דיבור: " + ans.error))}`);
           setStatus("idle","זיהוי הדיבור נכשל"); stop(); return;
         }
-        if(ans.error==="no-speech" || S.noSpeechCount===0) addNote(`🎤 ${esc(SR_ERRORS["no-speech"])} <span class="conf">(${esc(ans.error||"empty")})</span>`);
+        addNote(`🎤 לא נקלט טקסט. <span class="conf nl">[${esc((S.lastEvents||[]).join(" › ") || "no events")}]</span>`);
         S.noSpeechCount++;
         if(S.noSpeechCount>=3){ S.noSpeechCount=0; setStatus("idle","לא שמעתי כלום. לחץ \"התחל\" כשאתה מוכן, או הקלד תשובה."); stop(); return; }
         await speak("לא שמעתי. נסה שוב.", "he");
@@ -553,7 +571,7 @@ function stop(){
   try{ speechSynthesis.cancel(); }catch(e){}
   try{ S.rec && S.rec.abort(); }catch(e){}
   if(S.answerResolve){ const f=S.answerResolve; S.answerResolve=null; }
-  $("#doneBtn").disabled = true;
+  $("#doneBtn").disabled = true; $("#talkBtn").style.display = "none";
   $("#startBtn").textContent = "▶ המשך";
   if(!/מפתח|שגיאה|חיבור|לא שמעתי/.test($("#statusText").textContent)) setStatus("idle","בהפסקה. לחץ \"המשך\" כשתרצה.");
   $("#live").textContent = "";
