@@ -44,6 +44,13 @@
   .voice-row{display:flex;gap:6px;align-items:center}
   .voice-row select{flex:1}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .seg{display:flex;margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{flex:1;border:0;background:#faf8f4;padding:9px 6px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink)}
+  .seg button.on{background:var(--orange);color:#fff;font-weight:600}
+  .opts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .opts button{text-align:start;border:1px solid #d0bfff;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+  .opts button b{direction:ltr;unicode-bidi:isolate;display:block;font-size:17px}
+  .opts button span{font-size:13px;color:var(--muted)}
   .chip{border:1px solid var(--line);background:#faf8f4;border-radius:999px;padding:4px 11px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
   .chip.on{background:var(--orange-soft);border-color:#ffc9a8;color:var(--orange);font-weight:600}
   #log{display:flex;flex-direction:column;gap:10px}
@@ -171,6 +178,10 @@
       <select id="levelSelect" style="width:auto;margin-inline-start:auto"></select>
     </div>
     <div class="muted" id="levelDesc" style="margin-top:6px"></div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="questions">🎯 תרגול עם שאלות</button>
+      <button data-mode="free">💬 שיחה חופשית</button>
+    </div>
   </div>
 
   <div class="card">
@@ -184,6 +195,7 @@
     <p><b>איך זה עובד:</b> המורה שואל בהולנדית, ואתה עונה בקול. <b>קח את הזמן</b> — התשובה נשלחת רק אחרי שקט ארוך (אפשר לשנות בהגדרות) או כשתלחץ <b>✔ שלח</b>.</p>
     <p><b>לחץ על כל מילה הולנדית</b> כדי לראות את התרגום שלה.</p>
     <p><b>❓ שאל שאלה</b> — בכל רגע אפשר לשאול באנגלית: "What does <i>wonen</i> mean?". אפשר גם להגיד "<span class="nl">Ik begrijp het niet</span>".</p>
+    <p><b>💬 שיחה חופשית</b> — בלי שאלות: אומרים כל משפט, והמורה מתקן אותו. אם לא ברור לו למה התכוונת, הוא שואל ומציע אפשרויות.</p>
     <p class="muted">כשתשלוט ברמה, המורה ישאל אם אתה רוצה לעלות רמה או להמשיך לתרגל.</p>
   </div>
 
@@ -237,6 +249,7 @@ const S = {
   helpLang: store.get("helpLang","en-US"), speakExpl: store.get("speakExpl",true),
   tapToTalk: store.get("tapToTalk", IS_MOBILE), silenceSec: store.get("silenceSec", 8),
   voice: store.get("voice", {}), topic: store.get("topic",""), facts: store.get("facts", {}),
+  mode: store.get("mode","questions"), freeHistory:[], lastFreeCorrect:"", freeIntroDone:false,
   level: store.get("level",0), scores:[], history:[], currentQ:null, helpThread:[], lastFeedback:null,
   sinceUpDecline:null, sinceDownDecline:null,
   gloss: new Map(),
@@ -484,12 +497,13 @@ function listen(lang="nl-NL", mode="answer"){
       $("#live").textContent = "";
       if(arg && arg.help) return resolve({kind:"help"});
       if(arg && arg.topic) return resolve({kind:"topic"});
+      if(arg && arg.mode) return resolve({kind:"mode"});
       if(arg && arg.typed!==undefined) return resolve({kind:"typed", text:arg.typed, segments:[]});
       resolve({kind:"speech", text: currentText(), segments: finals, error: err});
     };
     S.answerResolve = finish;
     $("#doneBtn").disabled = false; $("#clearBtn").disabled = false;
-    $("#helpBtn").disabled = mode==="help";
+    $("#helpBtn").disabled = mode==="help" || mode==="clarify";
     if(!SR){ setStatus("idle","הקלד למטה"); return; }
 
     const r = new SR(); S.rec = r;
@@ -519,7 +533,8 @@ function listen(lang="nl-NL", mode="answer"){
       try{ r.start(); running = true; ev.push("start"); }
       catch(e){ if(!running){ err = err || "start-failed"; finish(); } }
     };
-    const label = mode==="help" ? "מקשיב לשאלה שלך…" : mode==="drill" ? "חזור על המשפט…" : "מקשיב… קח את הזמן";
+    const label = mode==="help" ? "מקשיב לשאלה שלך…" : mode==="drill" ? "חזור על המשפט…"
+      : mode==="clarify" ? "הסבר למה התכוונת (או בחר אפשרות)…" : mode==="free" ? "מקשיב… אמור משפט בהולנדית" : "מקשיב… קח את הזמן";
     S.listenCtl = {
       send: () => { wantStop = true; if(running){ try{ r.stop(); }catch(e){ finish(); } } else finish(); },
       clear: () => { finals = []; interim = ""; lastActivity = Date.now(); showLive(); },
@@ -548,8 +563,8 @@ function listen(lang="nl-NL", mode="answer"){
       }, 300);
     };
     if(S.tapToTalk){
-      talk.textContent = mode==="help" ? "🎤 לחץ ושאל" : "🎤 לחץ ודבר";
-      talk.classList.toggle("helpmode", mode==="help");
+      talk.textContent = mode==="help" ? "🎤 לחץ ושאל" : mode==="clarify" ? "🎤 לחץ והסבר" : "🎤 לחץ ודבר";
+      talk.classList.toggle("helpmode", mode==="help" || mode==="clarify");
       talk.style.display = "block"; talk.onclick = begin;
       setStatus("idle", mode==="help" ? "לחץ ושאל את השאלה שלך" : "לחץ על 🎤 כשאתה מוכן לענות");
     } else setTimeout(begin, 350);
@@ -760,7 +775,7 @@ async function drill(sentence, fbEl, tok, flexible){
     const ans = await listen("nl-NL", "drill");
     if(!alive(tok)) return;
     if(ans.kind==="help"){ await helpFlow(tok); continue; }
-    if(ans.kind==="topic") return;
+    if(ans.kind==="topic" || ans.kind==="mode") return;
     const heardWords = new Set(ans.kind==="typed" ? normWords(ans.text) :
       ans.segments.flatMap(s=>s.alts.flatMap(a=>normWords(a.t))).concat(normWords(ans.text)));
     const missed = [];
@@ -817,15 +832,144 @@ async function freshQuestion(task){
 }
 function newQuestion(q){ S.currentQ = q; S.helpThread = []; }
 
+/* ================= Free conversation ================= */
+function renderMode(){
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on", b.dataset.mode===S.mode));
+  $("#skipBtn").style.display = S.mode==="free" ? "none" : "";
+}
+function setMode(m){
+  if(m===S.mode) return;
+  S.mode = m; store.set("mode", m); renderMode();
+  if(m==="free") S.freeIntroDone = false;
+  if(S.running && S.answerResolve) S.answerResolve({mode:true});
+}
+$("#modeSeg").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) setMode(b.dataset.mode); });
+renderMode();
+
+function freePrompt(){
+  return `You are a warm, patient Dutch conversation coach — like a friendly human, never robotic.
+${learner()}
+
+FREE CONVERSATION MODE: there are no questions. The learner says whatever he wants in Dutch — about his day, his thoughts, things he needs to say in real life. He may leave gaps, drop in English or Hebrew words he doesn't know in Dutch, or be mangled by speech recognition (lang nl-NL; per-segment confidence and alternatives are provided). Your job: understand what he MEANS and help him say exactly that, correctly and naturally, in Dutch. His level is about ${LEVELS[S.level].name}; keep corrections close to his own words and not much above his level, but make them sound like real spoken Dutch.
+
+Decide:
+A) Meaning is clear enough (even with errors) → "status":"ok". Give corrected_dutch (empty string if already correct and natural), mistakes, pronunciation (ONLY from recognition evidence — low confidence, a similar-sounding wrong word, disagreeing alternatives; otherwise empty), feedback_spoken (1–2 warm short sentences), and reply_nl: ONE short, natural reaction in Dutch as a conversation partner — NO question, he leads the conversation (e.g. "Wat leuk!", "Dat klinkt druk.", "Goed zo, succes morgen!") — plus reply_translation in Hebrew.
+B) You genuinely can't tell what he meant, or it could mean clearly different things → "status":"clarify". In clarify_spoken, ask briefly in ${EXNAME()} what he meant (friendly, one or two sentences), and in options give up to 3 likely intended Dutch sentences, each with its meaning in Hebrew. Don't guess wildly — ask.
+If the payload contains "clarification" (his explanation of what he meant, in any language, or a chosen option), use it and answer with status "ok" — corrected_dutch must express what he actually meant.
+
+PERSONAL FACTS — HE IS THE AUTHORITY: names, ages, numbers, places, dates and other facts about his life are always correct as he says them; correct only the Dutch. Never correct the spelling or pronunciation of personal names; keep them as he said them or as in KNOWN FACTS. Digits = number words. List such personal words from corrected_dutch in "flexible_words". Report new/changed facts about him in "facts_update" (short English key → value).
+KNOWN FACTS: ${JSON.stringify(S.facts)}
+
+feedback_spoken / clarify_spoken are READ ALOUD as segments: ${EXNAME()} segments use "lang":"${EX()}"; every Dutch word or phrase goes in its own "lang":"nl" segment. Don't read out the full corrected sentence in feedback_spoken (the app plays it separately).
+
+"glossary": Hebrew translation (1–4 words, in context) for EVERY distinct Dutch word in his utterance, corrected_dutch, reply_nl and options. Keys lowercased as they appear; for verbs add the infinitive, e.g. "woon":"גר (wonen)".
+
+Return ONLY JSON:
+{
+  "status": "ok" | "clarify",
+  "is_correct": true,
+  "corrected_dutch": "",
+  "mistakes": [{"wrong":"...","right":"...","explain":"one short sentence in ${EXNAME()}"}],
+  "pronunciation": [{"word":"...","tip":"short tip in ${EXNAME()}"}],
+  "feedback_spoken": [{"lang":"${EX()}","text":"..."}],
+  "reply_nl": "",
+  "reply_translation": "",
+  "clarify_spoken": [{"lang":"${EX()}","text":"..."}],
+  "options": [{"nl":"...","meaning":"Hebrew meaning"}],
+  "glossary": {},
+  "flexible_words": [],
+  "facts_update": {}
+}`;
+}
+async function askFree(payload){
+  const r = await callClaude(freePrompt(), [{role:"user", content:JSON.stringify(payload,null,1)}]);
+  addGloss(r.glossary);
+  if(r.facts_update && typeof r.facts_update==="object" && Object.keys(r.facts_update).length){ Object.assign(S.facts, r.facts_update); store.set("facts", S.facts); }
+  return r;
+}
+function addClarify(fb){
+  const d = document.createElement("div"); d.className = "fb helpa";
+  d.innerHTML = `<h4>🤔</h4><div class="${EX()==="he"?"":"ltr"}">${segHTML(fb.clarify_spoken)}</div><div class="opts"></div>
+    <div class="muted" style="margin-top:6px">בחר אפשרות, או הסבר בקול למה התכוונת${S.helpLang==="he-IL"?" (בעברית)":S.helpLang==="en-US"?" (באנגלית)":""}</div>`;
+  const box = d.querySelector(".opts");
+  (fb.options||[]).forEach(o=>{
+    const b = document.createElement("button");
+    b.innerHTML = `<b>${esc(o.nl)}</b><span>${esc(o.meaning||"")}</span>`;
+    b.onclick = () => { box.querySelectorAll("button").forEach(x=>x.disabled=true); b.style.borderColor="var(--purple)"; if(S.answerResolve) S.answerResolve({typed:`I meant: ${o.nl}`}); };
+    box.appendChild(b);
+  });
+  $("#log").appendChild(d); scrollDown();
+  return d;
+}
+function addReply(nl, tr){
+  const d = document.createElement("div"); d.className = "msg tutor";
+  d.innerHTML = `<div class="q nl" style="font-size:19px">${dutchHTML(nl)}</div>${tr?`<div class="tr">${esc(tr)}</div>`:""}`;
+  $("#log").appendChild(d); scrollDown();
+}
+
+async function freeTurn(tok){
+  if(!S.freeIntroDone){
+    S.freeIntroDone = true;
+    addNote("💬 <b>שיחה חופשית</b> — אמור כל משפט בהולנדית. אם חסרה לך מילה, אפשר להגיד אותה באנגלית.");
+    await speak(EX()==="he" ? "שיחה חופשית. תגיד מה שבא לך בהולנדית, ואני אעזור לך לדייק." : "Free conversation! Say anything you like in Dutch, and I'll help you say it just right.", EX());
+    if(!alive(tok)) return;
+  }
+  const ans = await listen("nl-NL", "free");
+  if(!alive(tok) || ans.kind==="mode" || ans.kind==="topic") return;
+  if(ans.kind==="help"){ await helpFlow(tok); return; }
+  if(!ans.text){
+    if(ans.error && FATAL.includes(ans.error)){ addNote(`⚠️ ${esc(SR_ERRORS[ans.error])}`); setStatus("idle","זיהוי הדיבור נכשל"); stop(); return; }
+    if(++S.noSpeechCount>=2){ S.noSpeechCount=0; addNote("🎤 לא נקלט דיבור. לחץ \"המשך\" כשתהיה מוכן."); stop(); return; }
+    await speak(say().noHear, EX()); return;
+  }
+  S.noSpeechCount = 0;
+  addMe(ans, false);
+
+  const payload = {
+    utterance: ans.text, kind: ans.kind,
+    speech_segments: ans.kind==="typed" ? undefined : ans.segments.map(s=>({best:s.alts[0].t, confidence:s.alts[0].c, alternatives:s.alts.slice(1).map(a=>a.t)})),
+    recent_conversation: S.freeHistory.slice(-6)
+  };
+  setStatus("thinking","המורה חושב…");
+  let fb = await askFree(payload);
+  for(let round=0; fb.status==="clarify" && round<2; round++){
+    if(!alive(tok)) return;
+    addClarify(fb);
+    await speakSegments(fb.clarify_spoken);
+    if(!alive(tok)) return;
+    const c = await listen(S.helpLang, "clarify");
+    if(!alive(tok) || c.kind==="mode" || c.kind==="topic") return;
+    if(!c.text){ addNote("לא נקלט הסבר — נסה להגיד את המשפט שוב."); return; }
+    addMe({text:c.text, kind:"speech"}, true);
+    payload.clarification = c.text;
+    payload.your_clarifying_question = (fb.clarify_spoken||[]).map(s=>s.text).join(" ");
+    setStatus("thinking","המורה חושב…");
+    fb = await askFree(payload);
+  }
+  if(!alive(tok)) return;
+  if(fb.status==="clarify"){ addClarify(fb); await speakSegments(fb.clarify_spoken); return; }
+
+  const fbEl = addFeedback(fb);
+  S.lastFeedback = {answer: ans.text, corrected: fb.corrected_dutch, mistakes: fb.mistakes};
+  S.lastFreeCorrect = fb.corrected_dutch || ans.text;
+  S.freeHistory.push({learner_said: ans.text, meant: S.lastFreeCorrect, you_replied: fb.reply_nl || ""});
+  S.helpThread = [];
+  await speakSegments(fb.feedback_spoken);
+  if(!alive(tok)) return;
+  if(!fb.is_correct && fb.corrected_dutch){ await drill(fb.corrected_dutch, fbEl, tok, fb.flexible_words); if(!alive(tok)) return; }
+  if(fb.reply_nl){ addReply(fb.reply_nl, fb.reply_translation); await speak(fb.reply_nl, "nl"); }
+}
+
 async function run(){
   const tok = ++S.token; S.running = true;
   $("#intro").style.display = "none";
   ["#replayBtn","#skipBtn","#typeBox","#helpBtn"].forEach(s=>$(s).disabled=false);
   $("#startBtn").textContent = "⏸ עצור";
   try{
-    if(!S.currentQ){ newQuestion(await freshQuestion()); if(!alive(tok)) return; }
     let askAgain = true;
     while(alive(tok)){
+      if(S.mode==="free"){ await freeTurn(tok); askAgain = true; continue; }
+      if(!S.currentQ){ newQuestion(await freshQuestion()); if(!alive(tok)) return; askAgain = true; }
       const q = S.currentQ;
       if(askAgain){ addTutor(q); await speak(q.nl, "nl"); if(!alive(tok)) return; }
       askAgain = true;
@@ -833,6 +977,7 @@ async function run(){
       const ans = await listen("nl-NL", "answer");
       if(!alive(tok)) return;
 
+      if(ans.kind==="mode") continue;
       if(ans.kind==="topic"){
         if(S.topic) await speak(say().topic(S.topic.replace(/^[^\p{L}]+/u,"")), EX());
         newQuestion(await freshQuestion(`The learner just chose a new topic. Leave evaluation fields neutral. Ask the first question about the new topic at the current level.`));
@@ -922,7 +1067,10 @@ async function speakAside(text, lang, rate){
   await speak(text, lang, rate, true);
   if(ctl && S.listenCtl===ctl) ctl.resume();
 }
-$("#replayBtn").onclick = () => { if(S.currentQ) speakAside(S.currentQ.nl, "nl", 0.7); };
+$("#replayBtn").onclick = () => {
+  if(S.mode==="free"){ if(S.lastFreeCorrect) speakAside(S.lastFreeCorrect, "nl", 0.7); }
+  else if(S.currentQ) speakAside(S.currentQ.nl, "nl", 0.7);
+};
 $("#skipBtn").onclick = async () => {
   if(!S.running) return;
   stop();
