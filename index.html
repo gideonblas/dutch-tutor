@@ -191,6 +191,17 @@
     <div class="chips" id="chips"></div>
   </div>
 
+  <div class="card">
+    <div class="row"><b>📸 חומר לימוד</b>
+      <span style="margin-inline-start:auto" class="row">
+        <label class="btn small" style="margin:0;color:var(--ink)">📷 צלם<input type="file" accept="image/*" capture="environment" id="matCam" hidden></label>
+        <label class="btn small" style="margin:0;color:var(--ink)">🖼 העלה תמונה<input type="file" accept="image/*" multiple id="matFile" hidden></label>
+        <button class="btn small" id="matClear" style="display:none">🗑 הסר</button>
+      </span>
+    </div>
+    <div id="matBox" style="margin-top:8px"></div>
+  </div>
+
   <div class="card intro" id="intro">
     <p><b>איך זה עובד:</b> המורה שואל בהולנדית, ואתה עונה בקול. <b>קח את הזמן</b> — התשובה נשלחת רק אחרי שקט ארוך (אפשר לשנות בהגדרות) או כשתלחץ <b>✔ שלח</b>.</p>
     <p><b>לחץ על כל מילה הולנדית</b> כדי לראות את התרגום שלה.</p>
@@ -249,6 +260,7 @@ const S = {
   helpLang: store.get("helpLang","en-US"), speakExpl: store.get("speakExpl",true),
   tapToTalk: store.get("tapToTalk", IS_MOBILE), silenceSec: store.get("silenceSec", 8),
   voice: store.get("voice", {}), topic: store.get("topic",""), facts: store.get("facts", {}),
+  material: store.get("material", null), practiced: store.get("practiced", []),
   mode: store.get("mode","questions"), freeHistory:[], lastFreeCorrect:"", freeIntroDone:false,
   level: store.get("level",0), scores:[], history:[], currentQ:null, helpThread:[], lastFeedback:null,
   sinceUpDecline:null, sinceDownDecline:null,
@@ -332,9 +344,13 @@ renderChips();
 function setTopic(t){
   t = (t||"").trim(); if(t===S.topic) return;
   S.topic = t; store.set("topic", t); $("#topic").value = t; renderChips();
-  if(S.running && S.answerResolve) S.answerResolve({topic:true});   // switch right away
+  requestSwitch();   // switch right away
 }
-$("#chips").addEventListener("click", e=>{ const b=e.target.closest(".chip"); if(b) setTopic(b.dataset.t); });
+$("#chips").addEventListener("click", e=>{
+  const b=e.target.closest(".chip"); if(!b) return;
+  if(S.material){ clearMaterial(false); if(b.dataset.t===S.topic){ requestSwitch(); return; } }
+  setTopic(b.dataset.t);
+});
 $("#topic").addEventListener("change", e=>setTopic(e.target.value));
 $("#topic").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.target.blur(); setTopic(e.target.value); } });
 
@@ -582,8 +598,8 @@ $("#typeBox").addEventListener("keydown", e=>{
 
 /* ================= Claude ================= */
 const learner = () => `The learner is an adult native Hebrew speaker from Israel who recently moved to the Netherlands with his family (partner and two young kids). He speaks English well and prefers explanations in ${EXNAME()}. He needs practical, everyday Dutch.`;
-const topicLine = () => S.topic
-  ? `TOPIC: "${S.topic.replace(/^[^\p{L}]+/u,"")}" (written in Hebrew). ALL questions must be about this topic — explore it from different angles: useful vocabulary, typical real-life situations and short role-play lines he'd actually need (e.g. talking to a teacher, a doctor's assistant, a colleague).`
+const topicLine = () => S.material ? materialBlock() : S.topic
+  ?`TOPIC: "${S.topic.replace(/^[^\p{L}]+/u,"")}" (written in Hebrew). ALL questions must be about this topic — explore it from different angles: useful vocabulary, typical real-life situations and short role-play lines he'd actually need (e.g. talking to a teacher, a doctor's assistant, a colleague).`
   : `TOPIC: varied everyday topics relevant to his life in the Netherlands.`;
 
 function tutorPrompt(){
@@ -625,8 +641,10 @@ Return ONLY a JSON object:
   "hint": "short hint in Hebrew on how to start answering, may include a Dutch starter",
   "glossary": {"dutchword":"תרגום"},
   "flexible_words": ["Tom", "43"],
-  "facts_update": {}
+  "facts_update": {},
+  "practiced_words": []
 }
+"practiced_words": when there is STUDY MATERIAL, list the vocabulary items (exactly as written in the material's "nl" field) that this turn's evaluated answer or next question actively practises.
 Score guide: 10 perfect and natural; 8–9 small slip; 5–7 understandable with clear errors; 2–4 hard to understand or very incomplete; 0–1 no real answer.`;
 }
 function helpPrompt(){
@@ -667,8 +685,70 @@ const askTutor = async payload => {
   if(r.facts_update && typeof r.facts_update==="object" && Object.keys(r.facts_update).length){
     Object.assign(S.facts, r.facts_update); store.set("facts", S.facts);
   }
+  if(S.material && Array.isArray(r.practiced_words) && r.practiced_words.length){
+    const known = new Map(S.material.vocab.map(v=>[normWord(v.nl), v.nl]));
+    r.practiced_words.forEach(w=>{ const k = known.get(normWord(w)); if(k && !S.practiced.includes(k)) S.practiced.push(k); });
+    store.set("practiced", S.practiced); renderMaterial();
+  }
   return r;
 };
+
+/* ================= Study material from a photo ================= */
+function materialBlock(){
+  const m = S.material;
+  const todo = m.vocab.map(v=>v.nl).filter(w=>!S.practiced.includes(w));
+  return `STUDY MATERIAL — he photographed this (${m.kind}) to practise it. Title: "${m.title}".
+Vocabulary (nl → he): ${JSON.stringify(m.vocab.map(v=>[v.nl, v.he]))}
+${m.text_nl ? `Reading text:\n"""${m.text_nl.slice(0,3500)}"""` : ""}
+Not yet practised: ${JSON.stringify(todo.slice(0,25))}
+EVERY question must practise this material. Rotate between: using a target word in a question about his own life; asking what a word means or to use it in a sentence; ${m.text_nl ? "comprehension questions about the reading text (who/what/where/why), asking him to retell part of it in his own words; " : ""}and short role-play lines on the material's topic. Prefer words not yet practised; once all are practised, recycle the ones he got wrong. Keep the question at his level even if the material is harder — simplify, but keep the target word.`;
+}
+function renderMaterial(){
+  const m = S.material, box = $("#matBox");
+  if(!m){ box.innerHTML = `<div class="muted">צלם או העלה תמונה של רשימת מילים, דף מהקורס או קטע קריאה — והשאלות יתרגלו בדיוק את זה.</div>`; $("#matClear").style.display="none"; return; }
+  $("#matClear").style.display = "";
+  const done = S.practiced.length, total = m.vocab.length;
+  box.innerHTML = `<div><b>${esc(m.title)}</b> <span class="muted">· תרגלת ${done}/${total} מילים</span></div>
+    <div class="chips">${m.vocab.map(v=>`<span class="chip ${S.practiced.includes(v.nl)?"on":""}"><span class="nl">${dutchHTML(v.nl)}</span></span>`).join("")}</div>
+    ${m.text_nl ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">📄 הטקסט מהתמונה</summary><div class="nl ltr" style="margin-top:6px;line-height:1.8">${dutchHTML(m.text_nl)}</div></details>` : ""}`;
+}
+async function fileToJpegB64(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((res,rej)=>{ const i = new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error("לא הצלחתי לקרוא את התמונה")); i.src = url; });
+    const max = 1600, sc = Math.min(1, max/Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth*sc); c.height = Math.round(img.naturalHeight*sc);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+async function loadMaterial(files){
+  files = [...files].slice(0,4); if(!files.length) return;
+  syncSettings();
+  if(!S.key){ $("#settings").classList.add("open"); addNote("⚠️ חסר מפתח API — הדבק אותו בהגדרות."); return; }
+  $("#matBox").innerHTML = `<div class="muted">⏳ קורא את התמונה…</div>`;
+  try{
+    const imgs = await Promise.all(files.map(fileToJpegB64));
+    const content = imgs.map(d=>({type:"image", source:{type:"base64", media_type:"image/jpeg", data:d}}));
+    content.push({type:"text", text:"Extract the Dutch study material from these photo(s)."});
+    const sys = `You read photos of Dutch study material for a Hebrew-speaking learner (level about ${LEVELS[S.level].name}): word lists, textbook pages, worksheets, reading passages, signs, letters from school, etc.
+Return ONLY JSON:
+{"title":"short Hebrew title describing the material","kind":"word list" | "reading text" | "mixed",
+ "text_nl":"faithful transcription of any Dutch running text (paragraphs, dialogues); empty string for a pure word list",
+ "vocab":[{"nl":"Dutch word or short phrase, with de/het for nouns","he":"Hebrew translation"}]}
+vocab: every item of a word list; for a reading text, the 15–30 most useful words/phrases for his level. Max 50 items. Skip page numbers, exercise instructions and decoration. If there is no Dutch in the image, return an empty vocab and title "לא נמצא טקסט בהולנדית".`;
+    const r = await callClaude(sys, [{role:"user", content}], 4000);
+    if(!r.vocab || !r.vocab.length){ addNote("📸 לא מצאתי טקסט בהולנדית בתמונה. נסה לצלם קרוב יותר ובתאורה טובה."); renderMaterial(); return; }
+    S.material = {title:r.title||"חומר לימוד", kind:r.kind||"mixed", text_nl:r.text_nl||"", vocab:r.vocab.filter(v=>v&&v.nl)};
+    S.practiced = [];
+    S.material.vocab.forEach(v=>{ const ws = normWords(v.nl).filter(w=>!/^(de|het|een)$/.test(w)); if(ws.length===1 && v.he) S.gloss.set(ws[0], v.he); });
+    store.set("material", S.material); store.set("practiced", []);
+    renderMaterial();
+    addNote(`📸 נטען: <b>${esc(S.material.title)}</b> — ${S.material.vocab.length} מילים. השאלות יתרגלו את החומר הזה.`);
+    if(S.mode!=="questions") setMode("questions");
+    requestSwitch();
+  }catch(e){ addNote(`⚠️ ${esc(e.message)}`); renderMaterial(); }
+}
 
 /* ================= Rendering ================= */
 function setStatus(kind, text){ $("#micDot").className = "mic "+(kind||""); $("#statusText").textContent = text; }
@@ -846,6 +926,20 @@ function setMode(m){
 $("#modeSeg").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) setMode(b.dataset.mode); });
 renderMode();
 
+function requestSwitch(){
+  if(!S.running) { S.currentQ = null; return; }
+  if(S.answerResolve) S.answerResolve({topic:true}); else S.topicDirty = true;
+}
+function clearMaterial(switchNow){
+  S.material = null; S.practiced = []; store.set("material", null); store.set("practiced", []);
+  renderMaterial();
+  if(switchNow) requestSwitch();
+}
+$("#matCam").addEventListener("change", e=>{ loadMaterial(e.target.files); e.target.value = ""; });
+$("#matFile").addEventListener("change", e=>{ loadMaterial(e.target.files); e.target.value = ""; });
+$("#matClear").onclick = () => clearMaterial(true);
+renderMaterial();
+
 function freePrompt(){
   return `You are a warm, patient Dutch conversation coach — like a friendly human, never robotic.
 ${learner()}
@@ -969,6 +1063,7 @@ async function run(){
     let askAgain = true;
     while(alive(tok)){
       if(S.mode==="free"){ await freeTurn(tok); askAgain = true; continue; }
+      if(S.topicDirty){ S.topicDirty = false; newQuestion(await freshQuestion("The learner just changed the topic / study material. Leave evaluation fields neutral. Ask the first question for the new topic or material at the current level.")); if(!alive(tok)) return; askAgain = true; }
       if(!S.currentQ){ newQuestion(await freshQuestion()); if(!alive(tok)) return; askAgain = true; }
       const q = S.currentQ;
       if(askAgain){ addTutor(q); await speak(q.nl, "nl"); if(!alive(tok)) return; }
@@ -979,7 +1074,8 @@ async function run(){
 
       if(ans.kind==="mode") continue;
       if(ans.kind==="topic"){
-        if(S.topic) await speak(say().topic(S.topic.replace(/^[^\p{L}]+/u,"")), EX());
+        if(S.material) await speak(EX()==="he" ? "מעולה, נתרגל את החומר מהתמונה." : "Great — let's practise the material from your photo.", EX());
+        else if(S.topic) await speak(say().topic(S.topic.replace(/^[^\p{L}]+/u,"")), EX());
         newQuestion(await freshQuestion(`The learner just chose a new topic. Leave evaluation fields neutral. Ask the first question about the new topic at the current level.`));
         continue;
       }
